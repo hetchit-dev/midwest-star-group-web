@@ -3,7 +3,11 @@ import SideBar from './SideBar';
 import { Outlet } from 'react-router';
 
 const Body = () => {
-  return <SideBar />;
+  return (
+    <>
+      <SideBar />
+    </>
+  );
 };
 
 export default Body;

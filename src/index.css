@@ -1,1 +1,45 @@
 @import 'tailwindcss';
+
+/* Brand Colors */
+@theme {
+  --color-primary-50: #e8f1f1;
+  --color-primary-100: #c7dcdc;
+  --color-primary-200: #a2c4c5;
+  --color-primary-300: #7dacaf;
+  --color-primary-400: #5f9699;
+  --color-primary-500: #357074; /* secondary */
+  --color-primary-600: #2e6266;
+  --color-primary-700: #234c4e; /* primary */
+  --color-primary-800: #1b3b3d;
+  --color-primary-900: #122829;
+
+  --color-background: #f2f5f1;
+  --color-surface: #ffffff;
+
+  --color-muted: #eceff1;
+  --color-muted-dark: #607d8b;
+  --color-border: #cfd8dc;
+
+  --color-success: #357074;
+  --color-warning: #f59e0b;
+  --color-danger: #c62828;
+}
+
+/* Radius */
+@theme {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+/* Spacing Scale Override (Optional Enhancement) */
+@theme {
+  --spacing-section: 5rem;
+  --spacing-card: 1.5rem;
+}
+
+/* Typography */
+@theme {
+  --font-display: 'Inter', sans-serif;
+}
