@@ -2,8 +2,8 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import './App.css';
 import SideBar from './components/SideBar';
 import Body from './components/Body';
-import Schedule from './components/Schedule';
 import Dashboard from './components/Dashboard/Dashboard';
+import Schedule from './components/Schedule/Schedule';
 
 function App() {
   return (

@@ -1,120 +1,112 @@
-import React from 'react';
-import { colors } from '../constants/colors';
-import { Calendar, LayoutDashboard, Truck } from 'lucide-react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Outlet, Link, useLocation } from 'react-router';
+import { Truck, LayoutDashboard, Calendar, Menu, X } from 'lucide-react';
+import { useState } from 'react';
 
 const SideBar = () => {
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/schedule', label: 'Schedule', icon: Calendar },
   ];
 
   return (
-    <div
-      className="flex min-h-screen w-full overflow-hidden"
-      style={{ backgroundColor: colors.primaryBackground }}
-    >
-      {/* Sidebar */}
-      <aside
-        className="flex flex-col w-16 md:w-64 transition-all duration-300 flex-shrink-0"
-        style={{ backgroundColor: colors.primary }}
-      >
-        {/* Logo */}
-        <div
-          className="p-3 md:p-6 flex items-center justify-center md:justify-start gap-3"
-          style={{ borderBottom: `1px solid ${colors.secondary}` }}
+    <div className="flex h-screen w-full overflow-hidden bg-[var(--color-background)]">
+      {/* 1. MOBILE HEADER (Fixed at top) */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-3 bg-[var(--color-primary-700)] border-b border-[var(--color-primary-500)] shadow-md">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-[var(--color-primary-500)]">
+            <Truck className="w-5 h-5 text-white" />
+          </div>
+          <h1 className="text-lg font-semibold text-white truncate">
+            Midwest Star Admin
+          </h1>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-lg bg-[var(--color-primary-500)] active:scale-95 transition-transform"
         >
-          <div
-            className="p-2 rounded-lg flex-shrink-0"
-            style={{ backgroundColor: colors.secondary }}
-          >
-            <Truck className="w-6 h-6" style={{ color: colors.white }} />
+          {mobileMenuOpen ? (
+            <X className="w-6 h-6 text-white" />
+          ) : (
+            <Menu className="w-6 h-6 text-white" />
+          )}
+        </button>
+      </div>
+
+      {/* 2. OVERLAY */}
+      <div
+        className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 lg:hidden ${
+          mobileMenuOpen
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
+        }`}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+
+      {/* 3. SIDEBAR 
+          Key Fix: Use 'absolute' for Mobile/Tablet so it doesn't push the content. 
+          Use 'lg:relative' for Desktop so it DOES push the content.
+      */}
+      <aside
+        className={`
+          absolute inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 ease-in-out
+          bg-[var(--color-primary-700)]
+          lg:relative lg:translate-x-0 
+          ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        `}
+      >
+        <div className="flex p-6 items-center gap-3 border-b border-[var(--color-primary-500)]">
+          <div className="p-2 rounded-lg bg-[var(--color-primary-500)]">
+            <Truck className="w-6 h-6 text-white" />
           </div>
-          <div className="hidden md:block overflow-hidden">
-            <h1
-              className="text-md font-semibold whitespace-nowrap"
-              style={{ color: colors.white }}
-            >
-              Midwest Star Group
-            </h1>
-            <p className="text-xs" style={{ color: colors.lightPrimary }}>
-              Admin
-            </p>
-          </div>
+          <h1 className="text-xl font-semibold text-white truncate">
+            Midwest Star
+          </h1>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-2 md:p-4">
+        <nav className="flex-1 p-4 pt-8 lg:pt-4">
           <ul className="space-y-2">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
-
               return (
                 <li key={item.path}>
                   <Link
                     to={item.path}
-                    title={item.label}
-                    className="flex items-center justify-center md:justify-start gap-3 px-2 md:px-4 py-3 rounded-lg transition-colors"
-                    style={{
-                      backgroundColor: isActive
-                        ? colors.secondary
-                        : 'transparent',
-                      color: isActive ? colors.white : colors.lightPrimary,
-                    }}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                      isActive
+                        ? 'bg-[var(--color-primary-500)] text-white'
+                        : 'text-[var(--color-primary-300)] hover:bg-[var(--color-primary-600)] hover:text-white'
+                    }`}
                   >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    <span className="hidden md:block font-medium">
-                      {item.label}
-                    </span>
+                    <Icon className="w-5 h-5" />
+                    <span className="font-medium">{item.label}</span>
                   </Link>
                 </li>
               );
             })}
           </ul>
         </nav>
+      </aside>
 
-        {/* Footer */}
-        <div
-          className="p-2 md:p-4"
-          style={{ borderTop: `1px solid ${colors.secondary}` }}
-        >
-          <div
-            className="flex items-center justify-center md:block px-2 md:px-4 py-3 rounded-lg"
-            style={{ backgroundColor: colors.secondary }}
-          >
-            {/* Avatar shown on both sizes */}
-            <div
-              className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 md:hidden"
-              style={{ backgroundColor: colors.primary }}
-            >
-              <span
-                className="text-xs font-bold"
-                style={{ color: colors.white }}
-              >
-                A
-              </span>
-            </div>
-            {/* Full info shown on desktop */}
-            <div className="hidden md:block">
-              <p
-                className="text-sm font-medium"
-                style={{ color: colors.white }}
-              >
-                Admin User
-              </p>
-              <p className="text-xs" style={{ color: colors.lightPrimary }}>
-                admin@midwest-star-group.com
-              </p>
+      {/* 4. MAIN CONTENT
+          Key Fix: Added 'mx-auto' and 'justify-center' logic
+      */}
+      <main className="flex-1 flex flex-col min-w-0 h-full bg-[var(--color-background)]">
+        <div className="flex-1 overflow-x-hidden overflow-y-auto">
+          {/* 'mx-auto' centers the content. 
+            'w-full max-w-screen-2xl' keeps it from getting too wide on monitors 
+            but allows it to fill the screen on Tablet/Mobile.
+          */}
+          <div className="p-4 md:p-8 pt-20 lg:pt-8 w-full max-w-screen-2xl mx-auto flex flex-col items-center lg:items-stretch">
+            <div className="w-full">
+              <Outlet />
             </div>
           </div>
         </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 overflow-auto">
-        <Outlet />
       </main>
     </div>
   );
