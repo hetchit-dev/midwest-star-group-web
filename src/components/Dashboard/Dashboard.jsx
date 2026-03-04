@@ -5,6 +5,7 @@ import { Users, ClipboardCheck, Clock, CircleAlert } from 'lucide-react';
 import ProgressBar from './components/ProgressBar';
 import ProgressSection from './components/ProgressSection';
 import StatusPieChart from './components/StatusPieChart';
+import EmployeeSection from './components/EmployeeSection';
 
 const Dashboard = () => {
   const stats = useMemo(() => {
@@ -78,6 +79,24 @@ const Dashboard = () => {
       <div className="grid lg:grid-cols-2 gap-10 mb-16">
         <ProgressSection stats={stats} />
         <StatusPieChart stats={stats} />
+      </div>
+      {/* Employees */}
+      <div className="grid lg:grid-cols-3 gap-10">
+        <EmployeeSection
+          title="Completed"
+          employees={stats.completed}
+          variant="success"
+        />
+        <EmployeeSection
+          title="In Progress"
+          employees={stats.started}
+          variant="primary"
+        />
+        <EmployeeSection
+          title="Not Started"
+          employees={stats.notStarted}
+          variant="muted"
+        />
       </div>
     </div>
   );
