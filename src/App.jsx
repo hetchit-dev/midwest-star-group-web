@@ -4,6 +4,7 @@ import SideBar from './components/SideBar';
 import Body from './components/Body';
 import Dashboard from './components/Dashboard/Dashboard';
 import Schedule from './components/Schedule/Schedule';
+import Categories from './components/Categories/Categories';
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
         <Route path="/" element={<Body />}>
           <Route index element={<Dashboard />} />
           <Route path="/schedule" element={<Schedule />} />
+          <Route path="/categories" element={<Categories />} />
         </Route>
       </Routes>
     </BrowserRouter>

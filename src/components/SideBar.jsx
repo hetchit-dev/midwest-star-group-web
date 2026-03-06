@@ -1,5 +1,12 @@
 import { Outlet, Link, useLocation } from 'react-router';
-import { Truck, LayoutDashboard, Calendar, Menu, X } from 'lucide-react';
+import {
+  Truck,
+  LayoutDashboard,
+  Calendar,
+  Menu,
+  X,
+  FolderKanban,
+} from 'lucide-react';
 import { useState } from 'react';
 
 const SideBar = () => {
@@ -9,14 +16,15 @@ const SideBar = () => {
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/schedule', label: 'Schedule', icon: Calendar },
+    { path: '/categories', label: 'Categories', icon: FolderKanban },
   ];
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[var(--color-background)]">
+    <div className="flex h-screen w-full overflow-hidden bg-background">
       {/* 1. MOBILE HEADER (Fixed at top) */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-3 bg-[var(--color-primary-700)] border-b border-[var(--color-primary-500)] shadow-md">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[var(--color-primary-500)]">
+          <div className="p-1.5 rounded-lg bg-primary-500">
             <Truck className="w-5 h-5 text-white" />
           </div>
           <h1 className="text-lg font-semibold text-white truncate">
@@ -95,7 +103,7 @@ const SideBar = () => {
       {/* 4. MAIN CONTENT
           Key Fix: Added 'mx-auto' and 'justify-center' logic
       */}
-      <main className="flex-1 flex flex-col min-w-0 h-full bg-[var(--color-background)]">
+      <main className="flex-1 flex flex-col min-w-0 h-full bg-background">
         <div className="flex-1 overflow-x-hidden overflow-y-auto">
           {/* 'mx-auto' centers the content. 
             'w-full max-w-screen-2xl' keeps it from getting too wide on monitors 
