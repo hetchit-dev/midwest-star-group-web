@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation } from 'react-router';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router';
 import {
   Truck,
   LayoutDashboard,
@@ -6,18 +6,33 @@ import {
   Menu,
   X,
   FolderKanban,
+  User,
+  LogOut,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { getAuth, signOut } from 'firebase/auth';
+import { clearUser } from '../store/authSlice';
+import { app } from '../../firebase-config';
 
 const SideBar = () => {
+  const auth = getAuth(app);
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/schedule', label: 'Schedule', icon: Calendar },
     { path: '/categories', label: 'Categories', icon: FolderKanban },
   ];
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    dispatch(clearUser());
+    navigate('/login');
+  };
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -69,8 +84,8 @@ const SideBar = () => {
           <div className="p-2 rounded-lg bg-[var(--color-primary-500)]">
             <Truck className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-xl font-semibold text-white truncate">
-            Midwest Star
+          <h1 className="text-xl font-semibold text-white ">
+            Midwest Star Group Admin
           </h1>
         </div>
 
@@ -98,6 +113,36 @@ const SideBar = () => {
             })}
           </ul>
         </nav>
+        {/* Footer */}
+        <div className="p-4 border-t border-primary-500">
+          <Link
+            to="/profile"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-4 py-3 rounded-lg mb-2 transition-colors hover:opacity-80 bg-primary-500"
+          >
+            <div className="flex items-center gap-2">
+              <User className="w-5 h-5 text-white" />
+
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate text-white">
+                  {user?.firstName} {user?.lastName}
+                </p>
+
+                <p className="text-xs truncate text-primary-100">
+                  {user?.email}
+                </p>
+              </div>
+            </div>
+          </Link>
+
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-danger text-white transition-colors hover:opacity-80"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="text-sm font-medium">Logout</span>
+          </button>
+        </div>
       </aside>
 
       {/* 4. MAIN CONTENT

@@ -3,13 +3,23 @@
 }
 
 .rbc-event {
-  background-color: var(--color-primary-500) !important;
+  background-color: none !important;
   border: none !important;
+}
+.rbc-event:focus {
+  outline: 2px solid var(--color-primary-500) !important;
 }
 
 /* Let Tailwind control event color */
 .rbc-event-content {
   height: 100%;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.rbc-event:hover {
+  filter: brightness(0.95);
+  transition: filter 0.2s ease;
 }
 
 .rbc-header {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar as BigCalendar } from 'react-big-calendar';
 import CustomToolbar from './CustomToolbar';
 import CustomEvent from './CustomEvent';
@@ -7,32 +7,297 @@ import { Plus } from 'lucide-react';
 import DefaultShiftDialog from './DefaultShiftDialog';
 import CustomShiftDialog from './CustomShiftDialog';
 import EditShiftDialog from './EditShiftDialog';
+import useEmployeeSchedule from '../../../hooks/useEmployeeSchedule';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  setDefaultShifts,
+  setEvents,
+  setUpdatedShifts,
+} from '../../../store/scheduleSlice';
+import { buildScheduleEvents } from '../helper/buildScheduleEvents';
+import moment from 'moment';
 
 const CalendarContainer = ({
   localizer,
-  events,
   selectedEmployee,
   eventStyleGetter,
+  currentDate,
+  setCurrentDate,
 }) => {
-  const [currentDate, setCurrentDate] = useState(new Date());
   const [defaultShiftOpen, setDefaultShiftOpen] = useState(false);
   const [customShiftOpen, setCustomShiftOpen] = useState(false);
   const [editShiftOpen, setEditShiftOpen] = useState(false);
   const [selectedShift, setSelectedShift] = useState(null);
-  const handleEventClick = (shiftDetails) => {
-    setSelectedShift(shiftDetails.shift);
+
+  const dispatch = useDispatch();
+  const {
+    fetchEmployeeSchedule,
+    addUpdateDefaultSchedule,
+    addUpdateEmployeeSchedule,
+    fetchEmployeePastSchedule,
+  } = useEmployeeSchedule();
+
+  const rawDefaultShifts = useSelector(
+    (state) => state.schedule.defaultShiftsByEmployee[selectedEmployee?.uid],
+  );
+
+  const currentDefaultShifts = rawDefaultShifts || {};
+
+  const rawEvents = useSelector((state) => state.schedule.events);
+
+  const calendarEvents = useMemo(() => {
+    return rawEvents.map((event) => ({
+      ...event,
+      start: new Date(event.start),
+      end: new Date(event.end),
+    }));
+  }, [rawEvents]);
+
+  const allUpdatedShifts = useSelector(
+    (state) => state.schedule.updatedShiftsByEmployee,
+  );
+
+  useEffect(() => {
+    const load = async () => {
+      const employeeId = selectedEmployee?.uid;
+      if (!employeeId) return;
+
+      const viewMoment = moment(currentDate);
+      const month = viewMoment.month();
+      const year = viewMoment.year();
+
+      const isPastMonth = viewMoment.isBefore(moment(), 'month');
+
+      if (isPastMonth) {
+        const response = await fetchEmployeePastSchedule(
+          employeeId,
+          [month + 1],
+          year,
+        );
+
+        const mappedPastEvents = response.map((snap) => ({
+          title:
+            snap.shiftDetails.name ||
+            (snap.source === 'default' ? 'DefaultShift' : 'Modified Shift'),
+          start: new Date(
+            `${snap.date}T${moment(snap.shiftDetails.start, 'hh:mm A').format('HH:mm')}`,
+          ).toISOString(),
+          end: new Date(
+            `${snap.date}T${moment(snap.shiftDetails.end, 'hh:mm A').format('HH:mm')}`,
+          ).toISOString(),
+          type: 'past',
+          shift: snap.shiftDetails,
+          employee: selectedEmployee,
+        }));
+
+        dispatch(setEvents(mappedPastEvents));
+      } else {
+        const data = await fetchEmployeeSchedule(employeeId);
+        if (data) {
+          const defShifts = data.defaultShifts || {};
+          const updShifts = data.updatedShifts || {};
+
+          const currentEvents = buildScheduleEvents({
+            defaultShifts: defShifts,
+            updatedShifts: updShifts,
+            employee: selectedEmployee,
+            currentDate: currentDate,
+          });
+          // 1. Sync Rules to Redux
+          dispatch(
+            setDefaultShifts({
+              employeeId: employeeId,
+              shifts: defShifts,
+            }),
+          );
+
+          dispatch(
+            setUpdatedShifts({
+              employeeId: employeeId,
+              shifts: updShifts,
+            }),
+          );
+
+          dispatch(setEvents(currentEvents));
+        } else {
+          dispatch(setEvents([]));
+        }
+      }
+    };
+
+    load();
+  }, [
+    selectedEmployee?.uid,
+    currentDate.getMonth(),
+    currentDate.getFullYear(),
+  ]);
+
+  const handleSaveDefaultShift = async (newShifts) => {
+    if (!selectedEmployee) return;
+
+    // 1. Update the Database
+    const success = await addUpdateDefaultSchedule(
+      selectedEmployee.uid,
+      newShifts,
+    );
+
+    if (success) {
+      dispatch(
+        setDefaultShifts({
+          employeeId: selectedEmployee.uid,
+          shifts: newShifts,
+        }),
+      );
+
+      const currentUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
+
+      const refreshedEvents = buildScheduleEvents({
+        defaultShifts: newShifts,
+        updatedShifts: currentUpdatedShifts,
+        employee: selectedEmployee,
+        currentDate: currentDate,
+      });
+
+      dispatch(setEvents(refreshedEvents));
+
+      setDefaultShiftOpen(false);
+    }
+  };
+
+  const handleEventClick = (event) => {
+    const isPast = moment(event.start).isBefore(moment(), 'day');
+    if (isPast) return;
+
+    setSelectedShift(event);
     setEditShiftOpen(true);
   };
+
+  const handleSaveEditShift = async (updatedDetails) => {
+    if (!selectedEmployee?.uid || !selectedShift) return;
+    const dateKey = moment(selectedShift.start).format('YYYY-MM-DD');
+    const newShiftData = {
+      start: updatedDetails.formattedStart,
+      end: updatedDetails.formattedEnd,
+      duration: updatedDetails.duration,
+      name: selectedShift.type === 'custom' ? 'Custom Shift' : 'Modified Shift',
+    };
+    const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
+    newUpdatedShifts[dateKey] = [newShiftData];
+    const success = await addUpdateEmployeeSchedule(
+      selectedEmployee.uid,
+      newUpdatedShifts,
+    );
+
+    if (success) {
+      dispatch(
+        setUpdatedShifts({
+          employeeId: selectedEmployee.uid,
+          shifts: newUpdatedShifts,
+        }),
+      );
+
+      const refreshedEvents = buildScheduleEvents({
+        defaultShifts: currentDefaultShifts,
+        updatedShifts: newUpdatedShifts,
+        employee: selectedEmployee,
+        currentDate: currentDate,
+      });
+      dispatch(setEvents(refreshedEvents));
+      setEditShiftOpen(false);
+    }
+  };
+
+  const handleDeleteShift = async (shiftToDelete) => {
+    if (!selectedEmployee?.uid) return;
+
+    const dateKey = moment(shiftToDelete.start).format('YYYY-MM-DD');
+    const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
+
+    if (shiftToDelete.type === 'modified' || shiftToDelete.type === 'custom') {
+      delete newUpdatedShifts[dateKey];
+    } else {
+      newUpdatedShifts[dateKey] = [];
+    }
+
+    const success = await addUpdateEmployeeSchedule(
+      selectedEmployee.uid,
+      newUpdatedShifts,
+    );
+
+    if (success) {
+      dispatch(
+        setUpdatedShifts({
+          employeeId: selectedEmployee.uid,
+          shifts: newUpdatedShifts,
+        }),
+      );
+
+      const refreshedEvents = buildScheduleEvents({
+        defaultShifts: currentDefaultShifts,
+        updatedShifts: newUpdatedShifts,
+        employee: selectedEmployee,
+        currentDate: currentDate,
+      });
+      dispatch(setEvents(refreshedEvents));
+      setEditShiftOpen(false);
+    }
+  };
+
+  const handleSaveCustomShift = async (customData) => {
+    if (!selectedEmployee?.uid) return;
+
+    const { date, startTime, endTime, duration } = customData;
+
+    const newShift = {
+      start: startTime,
+      end: endTime,
+      duration: duration,
+      name: 'Custom Shift',
+      type: 'custom',
+    };
+
+    const currentUpdatedShifts = { ...allUpdatedShifts[selectedEmployee?.uid] };
+
+    currentUpdatedShifts[date] = [newShift];
+    const success = await addUpdateEmployeeSchedule(
+      selectedEmployee?.uid,
+      currentUpdatedShifts,
+    );
+
+    if (success) {
+      dispatch(
+        setUpdatedShifts({
+          employeeId: selectedEmployee?.uid,
+          shifts: currentUpdatedShifts,
+        }),
+      );
+
+      const refreshedEvents = buildScheduleEvents({
+        defaultShifts: currentDefaultShifts || {},
+        updatedShifts: currentUpdatedShifts,
+        employee: selectedEmployee,
+        currentDate: currentDate,
+      });
+
+      dispatch(setEvents(refreshedEvents));
+      setCustomShiftOpen(false);
+    }
+  };
+
   return (
     <div className="flex-1 min-w-0 bg-surface border border-border rounded-lg shadow-sm p-2 sm:p-6 overflow-hidden">
       {selectedEmployee ? (
         <div className="w-full h-[500px] sm:h-[700px] flex flex-col min-w-0">
-          <div className="text-sm sm:text-lg font-bold mb-2 sm:mb-4 text-[var(--color-primary-500)] text-center truncate px-2 flex justify-between">
-            <div>{selectedEmployee.name}'s Schedule</div>
-            <div className="flex gap-2 w-full sm:w-auto">
+          {/* Header Section */}
+          <div className="text-sm sm:text-lg font-bold mb-2 sm:mb-4 text-[var(--color-primary-500)] text-center truncate px-2 flex justify-between items-center">
+            <div className="truncate mr-4">
+              {selectedEmployee.firstname} {selectedEmployee.lastname}'s
+              Schedule
+            </div>
+            <div className="flex gap-2 shrink-0">
               <button
                 onClick={() => setDefaultShiftOpen(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-500 text-white hover:bg-primary-600 text-sm"
+                className="flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-500 text-white hover:bg-primary-600 text-sm transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Default
@@ -40,7 +305,7 @@ const CalendarContainer = ({
 
               <button
                 onClick={() => setCustomShiftOpen(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-50 text-primary-700 hover:bg-primary-300 text-sm"
+                className="flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-50 text-primary-700 hover:bg-primary-100 text-sm transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Custom
@@ -48,10 +313,11 @@ const CalendarContainer = ({
             </div>
           </div>
 
+          {/* Calendar Section */}
           <div className="flex-1 min-h-0 w-full overflow-hidden">
             <BigCalendar
               localizer={localizer}
-              events={events}
+              events={calendarEvents}
               date={currentDate}
               onNavigate={(date) => setCurrentDate(date)}
               startAccessor="start"
@@ -67,29 +333,36 @@ const CalendarContainer = ({
               }}
             />
           </div>
-          <>
-            <DefaultShiftDialog
-              open={defaultShiftOpen}
-              onOpenChange={setDefaultShiftOpen}
-              employee={selectedEmployee}
-              // onSave={handleSaveDefaultShift}
-            />
-            <CustomShiftDialog
-              open={customShiftOpen}
-              onOpenChange={setCustomShiftOpen}
-              employee={selectedEmployee}
-              // onSave={handleSaveCustomShift}
-            />
-            <EditShiftDialog
-              key={selectedShift?.id}
-              open={editShiftOpen}
-              onOpenChange={setEditShiftOpen}
-              shift={selectedShift}
-              employee={selectedEmployee}
-              // onSave
-              // onDelete
-            />
-          </>
+
+          {/* Dialogs */}
+          <DefaultShiftDialog
+            key={selectedEmployee?.uid}
+            open={defaultShiftOpen}
+            onOpenChange={setDefaultShiftOpen}
+            employee={selectedEmployee}
+            onSave={handleSaveDefaultShift}
+          />
+
+          <CustomShiftDialog
+            open={customShiftOpen}
+            onOpenChange={setCustomShiftOpen}
+            employee={selectedEmployee}
+            onSave={handleSaveCustomShift}
+          />
+
+          <EditShiftDialog
+            key={
+              selectedShift
+                ? `${selectedShift.start}-${selectedShift.type}`
+                : 'edit-dialog'
+            }
+            open={editShiftOpen}
+            onOpenChange={setEditShiftOpen}
+            shift={selectedShift}
+            employee={selectedEmployee}
+            onSave={handleSaveEditShift}
+            onDelete={handleDeleteShift}
+          />
         </div>
       ) : (
         <div className="flex items-center justify-center h-[300px] sm:h-[400px] bg-muted rounded-lg border-2 border-dashed border-border m-2">

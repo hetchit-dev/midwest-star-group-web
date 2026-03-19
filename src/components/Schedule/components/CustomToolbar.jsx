@@ -1,6 +1,5 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import moment from 'moment';
-import React from 'react';
 
 const CustomToolbar = ({ label, onNavigate }) => {
   const currentDate = moment(label, 'MMMM YYYY');

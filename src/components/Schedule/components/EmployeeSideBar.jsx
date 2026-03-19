@@ -1,13 +1,20 @@
 import { Search } from 'lucide-react';
-import React from 'react';
 
 const EmployeeSideBar = ({
-  employees,
+  filteredEmployees,
   selectedEmployee,
   setSelectedEmployee,
-  searchTerm,
-  setSearchTerm,
+  search,
+  setSearch,
+  isLoading,
 }) => {
+  if (isLoading) {
+    return (
+      <div className="w-full lg:w-72 bg-surface border border-border rounded-lg p-6 shadow-sm">
+        <p className="text-sm text-muted-dark">Loading employees...</p>
+      </div>
+    );
+  }
   return (
     <div className="w-full lg:w-72 bg-surface border border-border rounded-lg p-6 shadow-sm">
       <h2 className="text-lg font-semibold text-primary-700 mb-4">Employees</h2>
@@ -15,15 +22,15 @@ const EmployeeSideBar = ({
       <div className="relative mb-6">
         <Search className="absolute left-3 top-3 w-4 h-4 text-muted-dark" />
         <input
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
           placeholder="Search employees..."
           className="w-full pl-10 pr-3 py-2 border border-border rounded-md bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
       </div>
 
-      <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-        {employees.map((emp) => (
+      <div className="space-y-2 max-h-[75vh] overflow-y-auto">
+        {filteredEmployees?.map((emp) => (
           <button
             key={emp.id}
             onClick={() => setSelectedEmployee(emp)}
@@ -33,8 +40,11 @@ const EmployeeSideBar = ({
                 : 'bg-muted hover:bg-primary-50'
             }`}
           >
-            <p className="font-medium text-primary-700">{emp.name}</p>
-            <p className="text-xs text-muted-dark">{emp.position}</p>
+            <p className="font-medium text-primary-700">
+              {emp.firstname} {emp.lastname}
+            </p>
+
+            <p className="text-xs text-muted-dark">{emp.email}</p>
           </button>
         ))}
       </div>

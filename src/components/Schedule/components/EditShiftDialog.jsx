@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { Trash2 } from 'lucide-react';
 import moment from 'moment';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const EditShiftDialog = ({
   open,
@@ -10,47 +11,67 @@ const EditShiftDialog = ({
   onSave,
   onDelete,
 }) => {
-  const [startTime, setStartTime] = useState(
-    shift ? moment(shift.startTime).format('HH:mm') : '',
-  );
-  const [duration, setDuration] = useState(shift ? String(shift.duration) : '');
+  const [startTime, setStartTime] = useState('');
+  const [duration, setDuration] = useState('');
+
+  useEffect(() => {
+    if (open && shift) {
+      const startMoment = moment(shift.start);
+      const endMoment = moment(shift.end);
+
+      setStartTime(startMoment.format('HH:mm'));
+
+      let dur = shift.shift?.duration;
+      if (!dur && startMoment.isValid() && endMoment.isValid()) {
+        dur = endMoment.diff(startMoment, 'hours', true);
+        if (dur < 0) {
+          dur += 24;
+        }
+      }
+
+      setDuration(String(Math.round(dur || 8)));
+    }
+  }, [open, shift]);
 
   const calculateEndTime = () => {
     if (!startTime) return 'N/A';
 
     const [hours, minutes] = startTime.split(':').map(Number);
     const dur = Number(duration);
+    const endHourTotal = hours + dur;
+    const hour24 = endHourTotal % 24;
+    const period = hour24 >= 12 ? 'PM' : 'AM';
+    const hour12 = hour24 % 12 || 12;
 
-    if (isNaN(hours) || isNaN(minutes) || isNaN(dur)) return 'N/A';
-
-    const endHour = hours + dur;
-    const displayHour =
-      endHour > 12 ? endHour - 12 : endHour === 0 ? 12 : endHour;
-    const period = endHour >= 12 ? 'PM' : 'AM';
-
-    return `${displayHour}:${String(minutes).padStart(2, '0')} ${period}`;
+    return `${hour12}:${String(minutes).padStart(2, '0')} ${period}`;
   };
+
   const handleSave = () => {
+    const formattedStart = moment(startTime, 'HH:mm').format('hh:mm A');
+    const formattedEnd = calculateEndTime();
     onSave({
-      startTime,
-      duration: Number(duration),
+      ...shift,
+      formattedStart,
+      formattedEnd,
+      duration: Math.abs(Number(duration)),
     });
   };
 
   const getShiftTypeLabel = () => {
+    if (!shift) return '';
+    if (shift.type === 'modified') return 'Modified Default Shift';
     if (shift.type === 'custom') return 'Custom Shift';
-    if (shift.isModified) return 'Modified Default Shift';
     return 'Default Shift';
   };
 
-  if (!open) return null;
+  if (!open || !shift || !employee) return null;
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/30 z-50">
       <div className="bg-surface w-full max-w-lg rounded-lg p-6">
         {/* Header */}
         <div className="mb-6">
           <h2 className="text-xl font-semibold text-primary-700">
-            Edit Shift - {employee.name}
+            Edit Shift - {employee?.firstname} {employee?.lastname}
           </h2>
           <p className="text-sm text-muted-dark">
             Make changes to the shift details.
@@ -63,7 +84,7 @@ const EditShiftDialog = ({
             className={`p-4 rounded-md ${
               shift.type === 'custom'
                 ? 'bg-primary-50'
-                : shift.isModified
+                : shift.type === 'modified'
                   ? 'bg-muted'
                   : 'bg-background'
             }`}
@@ -73,7 +94,7 @@ const EditShiftDialog = ({
             </p>
 
             <p className="text-sm text-muted-dark">
-              {moment(shift.startTime).format('dddd, MMMM D, YYYY')}
+              {moment(shift.start).format('dddd, MMMM D, YYYY')}
             </p>
           </div>
 
@@ -94,7 +115,7 @@ const EditShiftDialog = ({
           {/* Duration */}
           <div>
             <label className="block mb-2 text-sm text-primary-700">
-              Duration (hours)
+              Duration (hrs)
             </label>
 
             <input
@@ -110,7 +131,7 @@ const EditShiftDialog = ({
           {/* Updated Shift */}
           <div className="p-4 rounded-md bg-primary-50">
             <p className="text-sm font-medium text-primary-700 mb-2">
-              Updated Shift
+              Shift Preview
             </p>
 
             <div className="text-sm text-muted-dark space-y-1">
@@ -135,7 +156,7 @@ const EditShiftDialog = ({
         {/* Footer */}
         <div className="flex justify-between mt-6">
           <button
-            onClick={onDelete}
+            onClick={() => onDelete(shift)}
             className="flex items-center gap-2 border border-danger text-danger px-4 py-2 rounded-md hover:bg-red-50"
           >
             <Trash2 size={16} />

@@ -1,47 +1,57 @@
 import React, { useState } from 'react';
 import SelectTime from '../../Dashboard/components/SelectTime';
+import moment from 'moment';
+import DatePicker from 'react-datepicker';
 
-const CustomShiftDialog = ({
-  open,
-  onOpenChange,
-  employee,
-  // onSave,
-}) => {
-  const [date, setDate] = useState('');
+const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
+  const today = new Date().toISOString().split('T')[0];
+
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [startTime, setStartTime] = useState('09:00');
   const [duration, setDuration] = useState(8);
 
   const calculateEndTime = () => {
+    if (!startTime) return '';
     const [hours, minutes] = startTime.split(':').map(Number);
     const endHour = hours + duration;
 
-    const displayHour = endHour % 12 === 0 ? 12 : endHour % 12;
-    const period = endHour >= 12 ? 'PM' : 'AM';
+    const hour12 = endHour % 12 === 0 ? 12 : endHour % 12;
+    const period = endHour % 24 >= 12 ? 'PM' : 'AM';
 
-    return `${displayHour}:${minutes.toString().padStart(2, '0')} ${period}`;
+    return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
   };
 
-  //  const handleSave = () => {
-  //   if (!date) {
-  //     alert("Please select a date");
-  //     return;
-  //   }
-  //   let h = parseInt(hour);
+  const handleSave = () => {
+    const today = new Date().toISOString().split('T')[0];
 
-  // if (period === "PM" && h !== 12) h += 12;
-  // if (period === "AM" && h === 12) h = 0;
+    if (!date) {
+      alert('Please select a date');
+      return;
+    }
 
-  // const startTime = `${h.toString().padStart(2, "0")}:${minute}`;
-  //   onSave({
-  //     date: new Date(date),
-  //     startTime,
-  //     duration,
-  //   });
+    if (date < today) {
+      alert('You cannot add shifts to past dates.');
+      return;
+    }
 
-  //   onOpenChange(false);
-  // };
+    const formattedStart = moment(startTime, 'HH:mm').format('hh:mm A');
+    const formattedEnd = calculateEndTime();
+
+    onSave({
+      date,
+      startTime: formattedStart,
+      endTime: formattedEnd,
+      duration: Number(duration),
+    });
+
+    onOpenChange(false);
+    setDate('');
+    setStartTime('09:00');
+    setDuration(8);
+  };
 
   if (!open) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div className="bg-surface w-full max-w-lg rounded-xl shadow-xl border border-border p-6 relative">
@@ -56,10 +66,10 @@ const CustomShiftDialog = ({
         {/* Header */}
         <div className="mb-6">
           <h2 className="text-xl font-semibold text-primary-700">
-            Add Custom Shift for {employee.name}
+            Add Custom Shift for {employee?.firstname} {employee?.lastname}
           </h2>
           <p className="text-sm text-muted-dark mt-1">
-            Add a custom shift with specific date, start time, and duration.
+            Create a one-time shift override for a specific date.
           </p>
         </div>
 
@@ -67,17 +77,29 @@ const CustomShiftDialog = ({
           {/* Date */}
           <div>
             <label className="block mb-2 font-medium text-primary-700">
-              Date
+              Select Date
             </label>
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              min={today}
+              onChange={(e) => {
+                const selectedDate = e.target.value;
+                if (selectedDate < today) {
+                  setDate(today);
+                } else {
+                  setDate(selectedDate);
+                }
+              }}
               className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
             />
           </div>
-
-          <SelectTime value={startTime} onChange={setStartTime} />
+          <div className="space-y-1">
+            <label className="block text-sm font-bold uppercase tracking-wide text-primary-700">
+              Start Time
+            </label>
+            <SelectTime value={startTime} onChange={setStartTime} />
+          </div>
 
           {/* Duration */}
           <div>
@@ -97,20 +119,15 @@ const CustomShiftDialog = ({
           {/* Shift Summary */}
           <div className="p-4 rounded-lg bg-primary-50 border border-primary-100">
             <p className="text-sm font-semibold text-primary-700 mb-2">
-              Shift Summary
+              Shift Preview
             </p>
 
             <div className="space-y-1 text-sm text-muted-dark">
               <p>
                 <span className="font-medium">Date:</span>{' '}
                 {date
-                  ? new Date(date).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })
-                  : 'Not selected'}
+                  ? moment(date).format('dddd, MMMM D, YYYY')
+                  : 'Not Selected'}
               </p>
 
               <p>
@@ -134,7 +151,7 @@ const CustomShiftDialog = ({
             </button>
 
             <button
-              // onClick={handleSave}
+              onClick={handleSave}
               className="px-4 py-2 rounded-md bg-primary-200 text-primary-700 hover:bg-primary-300"
             >
               Add Custom Shift

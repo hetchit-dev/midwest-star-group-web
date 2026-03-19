@@ -1,5 +1,3 @@
-import React from 'react';
-
 const SelectTime = ({ value = '09:00', onChange }) => {
   const [h, m] = value.split(':').map(Number);
   const period = h >= 12 ? 'PM' : 'AM';

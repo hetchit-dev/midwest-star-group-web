@@ -1,12 +1,9 @@
-import moment from 'moment';
-import React from 'react';
-
 const CustomEvent = ({ event }) => {
-  const start = moment(event.start).format('h:mm A');
-  const end = moment(event.end).format('h:mm A');
+  const start = event.shift.start;
+  const end = event.shift.end;
   let label = 'Default';
-  if (event.shift.type === 'custom') label = 'Custom';
-  if (event.shift.isModified) label = 'Modified';
+  if (event.type === 'modified') label = 'Modified';
+  if (event.type === 'custom') label = 'Custom';
   return (
     <div className="text-xs">
       <div className="font-semibold text-[8px] sm:text-xs">{label}</div>

@@ -1,5 +1,3 @@
-import React from 'react';
-
 const SummaryCard = ({ title, icon, value, percentage, variant }) => {
   const Icon = icon;
   const styles = {

@@ -1,5 +1,3 @@
-import React from 'react';
-
 const ProgressBar = ({ value, variant }) => {
   const styles = {
     success: 'bg-primary-600',
