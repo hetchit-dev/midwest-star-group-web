@@ -8,6 +8,8 @@ import useEmployees from '../../hooks/useEmployees';
 import useEmployeeSchedule from '../../hooks/useEmployeeSchedule';
 import { buildScheduleEvents } from './helper/buildScheduleEvents';
 import { useDispatch } from 'react-redux';
+import { User, Users } from 'lucide-react';
+import TeamScheduleView from './components/TeamSchedule/TeamScheduleView';
 import { setDefaultShifts, setUpdatedShifts } from '../../store/scheduleSlice';
 
 const localizer = momentLocalizer(moment);
@@ -19,7 +21,9 @@ const Schedule = () => {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [events, setEvents] = useState([]);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [viewMode, setViewMode] = useState('individual');
   const dispatch = useDispatch();
+
   useEffect(() => {
     const loadSchedule = async () => {
       if (!selectedEmployee) {
@@ -33,8 +37,18 @@ const Schedule = () => {
         setEvents([]);
         return;
       }
-      dispatch(setDefaultShifts(scheduleData.defaultShifts));
-      dispatch(setUpdatedShifts(scheduleData.updatedShifts));
+      dispatch(
+        setDefaultShifts({
+          employeeId: selectedEmployee.uid,
+          shifts: scheduleData.defaultShifts,
+        }),
+      );
+      dispatch(
+        setUpdatedShifts({
+          employeeId: selectedEmployee.uid,
+          shifts: scheduleData.updatedShifts,
+        }),
+      );
       const calendarEvents = buildScheduleEvents({
         defaultShifts: scheduleData.defaultShifts,
         updatedShifts: scheduleData.updatedShifts,
@@ -107,25 +121,62 @@ const Schedule = () => {
   return (
     <div className="min-h-screen bg-background sm:px-6 sm:py-6 md:px-8 md:py-10">
       <ScheduleHeader />
+      <div className="mb-8 flex justify-center sm:justify-start">
+        <div className="inline-flex rounded-md p-1.5 bg-surface border border-border shadow-sm gap-1 mt-5">
+          <button
+            onClick={() => setViewMode('individual')}
+            className={`flex items-center gap-2 px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
+              viewMode === 'individual'
+                ? 'bg-primary-500 text-white shadow-md'
+                : 'text-muted-dark hover:bg-primary-50 hover:text-primary-700'
+            }`}
+          >
+            <User size={18} />
+            Individual Schedule
+          </button>
+          <button
+            onClick={() => setViewMode('team')}
+            className={`flex items-center gap-2 px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
+              viewMode === 'team'
+                ? 'bg-primary-500 text-white shadow-md'
+                : 'text-muted-dark hover:bg-primary-50 hover:text-primary-700'
+            }`}
+          >
+            <Users size={18} />
+            Team Schedule
+          </button>
+        </div>
+      </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 mt-8">
-        <EmployeeSideBar
-          filteredEmployees={filteredEmployees}
-          selectedEmployee={selectedEmployee}
-          setSelectedEmployee={setSelectedEmployee}
-          search={search}
-          setSearch={setSearch}
-          isLoading={isLoading}
-        />
+      {/* Main Content Area */}
+      <div className="transition-opacity duration-300">
+        {viewMode === 'individual' ? (
+          <div className="flex flex-col lg:flex-row gap-6 mt-8">
+            <EmployeeSideBar
+              filteredEmployees={filteredEmployees}
+              selectedEmployee={selectedEmployee}
+              setSelectedEmployee={setSelectedEmployee}
+              search={search}
+              setSearch={setSearch}
+              isLoading={isLoading}
+            />
 
-        <CalendarContainer
-          localizer={localizer}
-          events={events}
-          selectedEmployee={selectedEmployee}
-          eventStyleGetter={eventStyleGetter}
-          currentDate={currentDate}
-          setCurrentDate={setCurrentDate}
-        />
+            <CalendarContainer
+              localizer={localizer}
+              events={events}
+              selectedEmployee={selectedEmployee}
+              eventStyleGetter={eventStyleGetter}
+              currentDate={currentDate}
+              setCurrentDate={setCurrentDate}
+            />
+          </div>
+        ) : (
+          <TeamScheduleView
+          // localizer={localizer}
+          // currentDate={currentDate}
+          // setCurrentDate={setCurrentDate}
+          />
+        )}
       </div>
     </div>
   );

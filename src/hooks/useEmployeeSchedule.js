@@ -17,7 +17,6 @@ const useEmployeeSchedule = () => {
       collections.userSchedule,
       buildWhere('employeeId', queries.equalTo, employeeId),
     );
-    console.log('useemployeeSchedule', scheduleData);
     if (scheduleData.length) {
       return scheduleData[0];
     }
