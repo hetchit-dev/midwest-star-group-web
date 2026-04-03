@@ -42,3 +42,19 @@
 .rbc-off-range-bg {
   background-color: var(--color-muted);
 }
+
+/* Team schedule week picker */
+.rdp-week-highlight {
+  background-color: var(--color-primary-100) !important;
+  color: var(--color-primary-700) !important;
+  border-radius: 0 !important;
+}
+
+.rdp-week-highlight:hover {
+  background-color: var(--color-primary-200) !important;
+}
+
+.rdp-team-calendar .react-datepicker__day--selected.rdp-week-highlight {
+  background-color: var(--color-primary-500) !important;
+  color: white !important;
+}

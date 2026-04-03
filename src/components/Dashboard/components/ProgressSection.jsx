@@ -11,7 +11,6 @@ const ProgressSection = ({ stats }) => {
         <div>
           <div className="flex justify-between text-sm mb-3 text-muted-dark">
             <span>Completed</span>
-            <span>{stats.completedPct}%</span>
           </div>
           <ProgressBar value={stats.completedPct} variant="success" />
         </div>
@@ -19,7 +18,6 @@ const ProgressSection = ({ stats }) => {
         <div>
           <div className="flex justify-between text-sm mb-3 text-muted-dark">
             <span>In Progress</span>
-            <span>{stats.startedPct}%</span>
           </div>
           <ProgressBar value={stats.startedPct} variant="primary" />
         </div>
@@ -27,7 +25,6 @@ const ProgressSection = ({ stats }) => {
         <div>
           <div className="flex justify-between text-sm mb-3 text-muted-dark">
             <span>Not Started</span>
-            <span>{stats.notStartedPct}%</span>
           </div>
           <ProgressBar value={stats.notStartedPct} variant="muted" />
         </div>
