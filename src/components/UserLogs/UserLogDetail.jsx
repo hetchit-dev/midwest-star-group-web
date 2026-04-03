@@ -128,7 +128,7 @@ const UserLogDetail = () => {
 
   const totalCategoryCount = dailyLog.totalCategories
     ? parseInt(dailyLog.totalCategories, 10)
-    : categoryLogs.length;
+    : null;
   const completedCategoryCount = categoryLogs.filter(
     ({ summary }) =>
       summary.answered !== undefined &&
@@ -136,18 +136,27 @@ const UserLogDetail = () => {
       summary.answered >= summary.total,
   ).length;
   const allCategoriesCompleted =
-    totalCategoryCount > 0 && completedCategoryCount === totalCategoryCount;
+    totalCategoryCount !== null &&
+    totalCategoryCount > 0 &&
+    completedCategoryCount === totalCategoryCount;
+  const displayTotalCount = totalCategoryCount ?? categoryLogs.length;
   const isCompleted = allCategoriesCompleted;
   const isToday = dailyLog.date === new Date().toLocaleDateString('en-CA');
+  const isInProgressPast = !isToday && !allCategoriesCompleted;
   const calculatedEarnings = categoryLogs.reduce((sum, { summary }) => {
     const catFullyAnswered =
       summary.answered !== undefined &&
       summary.total !== undefined &&
       summary.answered >= summary.total;
-    const catEarning = catFullyAnswered || isToday ? (summary.amount || 0) : 0;
+    const catEarning =
+      !isInProgressPast && (catFullyAnswered || isToday)
+        ? summary.amount || 0
+        : 0;
     return sum + catEarning;
   }, 0);
-  const totalEarnings = dailyLog.paymentAmount || calculatedEarnings;
+  const totalEarnings = isInProgressPast
+    ? 0
+    : dailyLog.paymentAmount || calculatedEarnings;
 
   return (
     <div className="space-y-6">
@@ -178,7 +187,7 @@ const UserLogDetail = () => {
               <p className="text-sm font-medium text-primary-700">
                 {isCompleted
                   ? `Earned $${totalEarnings.toFixed(2)} by completing all categories`
-                  : `Earned $${totalEarnings.toFixed(2)} from ${completedCategoryCount} of ${totalCategoryCount} categories`}
+                  : `Earned $${totalEarnings.toFixed(2)} from ${completedCategoryCount} of ${displayTotalCount} categories`}
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-dark">
@@ -234,13 +243,13 @@ const UserLogDetail = () => {
           </div>
           <div className="p-4 rounded-lg bg-muted text-center">
             <p className="text-2xl font-bold text-primary-700 mb-1">
-              {totalCategoryCount - completedCategoryCount}
+              {displayTotalCount - completedCategoryCount}
             </p>
             <p className="text-sm text-muted-dark">Incomplete</p>
           </div>
           <div className="p-4 rounded-lg bg-muted text-center">
             <p className="text-2xl font-bold text-primary-700 mb-1">
-              {totalCategoryCount}
+              {displayTotalCount}
             </p>
             <p className="text-sm text-muted-dark">Total Categories</p>
           </div>
@@ -327,7 +336,13 @@ const UserLogDetail = () => {
                 <DollarSign size={14} className="text-primary-500" />
                 <span className="text-muted-dark">Earned:</span>
                 <span className="font-semibold text-primary-700">
-                  ${(isFullyAnswered || isToday ? (summary.amount || 0) : 0).toFixed(2)}
+                  $
+                  {(isInProgressPast
+                    ? 0
+                    : isFullyAnswered || isToday
+                      ? summary.amount || 0
+                      : 0
+                  ).toFixed(2)}
                 </span>
               </div>
 
