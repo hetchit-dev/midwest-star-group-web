@@ -5,7 +5,7 @@ import {
   getShiftBgClass,
   getShiftBadgeClass,
   getShiftLabel,
-} from './shiftHelpers';
+} from './ShiftHelpers';
 
 const EmployeeShiftCard = ({ employee }) => {
   return (

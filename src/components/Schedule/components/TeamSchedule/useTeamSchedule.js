@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import moment from 'moment';
 import { useSelector, useDispatch } from 'react-redux';
-import { formatTime } from './shiftHelpers';
+import { formatTime } from './ShiftHelpers';
 import useEmployees from '../../../../hooks/useEmployees';
 import useEmployeeSchedule from '../../../../hooks/useEmployeeSchedule';
 import {
