@@ -14,6 +14,8 @@ import { clearUser, listenToAuthChanges } from './store/authSlice';
 import { app } from '../firebase-config';
 import ForgotPassword from './components/ForgotPassword';
 import Profile from './components/Profile';
+import UserLogsSummary from './components/UserLogs/UserLogsSummary';
+import UserLogDetail from './components/UserLogs/UserLogDetail';
 
 function App() {
   const dispatch = useDispatch();
@@ -57,6 +59,8 @@ function App() {
           <Route path="schedule" element={<Schedule />} />
           <Route path="categories" element={<Categories />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="logs" element={<UserLogsSummary />} />
+          <Route path="logs/:logId" element={<UserLogDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>
