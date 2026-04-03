@@ -1,6 +1,6 @@
 import React from 'react';
 import { Users } from 'lucide-react';
-import { isToday } from './shiftHelpers';
+import { isToday } from './ShiftHelpers';
 import EmployeeShiftCard from './EmployeeShiftCard';
 
 const DayCard = ({ day }) => {
