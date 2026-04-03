@@ -8,6 +8,7 @@ import {
   FolderKanban,
   User,
   LogOut,
+  ClipboardList,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -26,6 +27,7 @@ const SideBar = () => {
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/schedule', label: 'Schedule', icon: Calendar },
     { path: '/categories', label: 'Categories', icon: FolderKanban },
+    { path: '/logs', label: 'Logs', icon: ClipboardList },
   ];
 
   const handleLogout = async () => {
