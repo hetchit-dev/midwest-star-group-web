@@ -16,6 +16,7 @@ import ForgotPassword from './components/ForgotPassword';
 import Profile from './components/Profile';
 import UserLogsSummary from './components/UserLogs/UserLogsSummary';
 import UserLogDetail from './components/UserLogs/UserLogDetail';
+import Trainings from './components/Trainings/Trainings';
 
 function App() {
   const dispatch = useDispatch();
@@ -61,6 +62,7 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="logs" element={<UserLogsSummary />} />
           <Route path="logs/:logId" element={<UserLogDetail />} />
+          <Route path="trainings" element={<Trainings />} />
         </Route>
       </Routes>
     </BrowserRouter>
