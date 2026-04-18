@@ -12,6 +12,8 @@ export const colors = {
   slateGrayMedium: '#607d8b',
   slateGrayLight: '#cfd8dc',
   offWhite: '#f5f5f5',
+  success: '#2e7d32',
+  successBackground: '#e8f5e9',
   error: '#c62828',
   errorLight: '#ef5350',
   errorBackground: '#ffebee',

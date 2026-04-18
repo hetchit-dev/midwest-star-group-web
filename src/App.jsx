@@ -17,6 +17,8 @@ import Profile from './components/Profile';
 import UserLogsSummary from './components/UserLogs/UserLogsSummary';
 import UserLogDetail from './components/UserLogs/UserLogDetail';
 import Trainings from './components/Trainings/Trainings';
+import Employees from './components/Employees/Employees';
+import EmployeeDetail from './components/Employees/EmployeeDetail';
 
 function App() {
   const dispatch = useDispatch();
@@ -63,6 +65,8 @@ function App() {
           <Route path="logs" element={<UserLogsSummary />} />
           <Route path="logs/:logId" element={<UserLogDetail />} />
           <Route path="trainings" element={<Trainings />} />
+          <Route path="employees" element={<Employees />} />
+          <Route path="employees/:employeeId" element={<EmployeeDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

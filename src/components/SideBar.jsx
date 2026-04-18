@@ -10,6 +10,7 @@ import {
   LogOut,
   ClipboardList,
   GraduationCap,
+  Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -30,6 +31,7 @@ const SideBar = () => {
     { path: '/categories', label: 'Categories', icon: FolderKanban },
     { path: '/logs', label: 'Logs', icon: ClipboardList },
     { path: '/trainings', label: 'Trainings', icon: GraduationCap },
+    { path: '/employees', label: 'Employees', icon: Users },
   ];
 
   const handleLogout = async () => {

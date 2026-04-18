@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { app } from '../../firebase-config';
 import {
+  addDoc,
   collection,
   getDocs,
   getFirestore,
@@ -18,15 +19,42 @@ import {
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+let _isRegistering = false;
+
 export const listenToAuthChanges = () => (dispatch) => {
-  onAuthStateChanged(auth, (firebaseUser) => {
+  onAuthStateChanged(auth, async (firebaseUser) => {
+    if (_isRegistering) return;
     if (firebaseUser) {
-      dispatch(
-        setUser({
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-        }),
-      );
+      try {
+        const q = query(
+          collection(db, 'users'),
+          where('uid', '==', firebaseUser.uid),
+        );
+        const snapshot = await getDocs(q);
+        if (!snapshot.empty) {
+          const userData = snapshot.docs[0].data();
+          if (userData.role !== 'admin') {
+            await signOut(auth);
+            dispatch(clearUser());
+            return;
+          }
+          dispatch(
+            setUser({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              role: userData.role,
+              firstName: userData.firstname,
+              lastName: userData.lastname,
+            }),
+          );
+        } else {
+          await signOut(auth);
+          dispatch(clearUser());
+        }
+      } catch {
+        await signOut(auth);
+        dispatch(clearUser());
+      }
     } else {
       dispatch(clearUser());
     }
@@ -75,16 +103,34 @@ export const loginUserAction = createAsyncThunk(
 // Thunk for Registration
 export const registerUserAction = createAsyncThunk(
   'auth/register',
-  async ({ email, password }, { rejectWithValue }) => {
+  async ({ email, password, firstName, lastName }, { rejectWithValue }) => {
+    _isRegistering = true;
     try {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
         password,
       );
-      return { uid: userCredential.user.uid, email: userCredential.user.email };
+      const uid = userCredential.user.uid;
+      const userEmail = userCredential.user.email;
+
+      // Save to Firestore while still authenticated
+      await addDoc(collection(db, 'users'), {
+        uid,
+        firstname: firstName,
+        lastname: lastName,
+        email: userEmail,
+        role: 'user',
+        createdAt: new Date(),
+      });
+
+      // Sign out immediately — user must be activated by admin before logging in
+      await signOut(auth);
+      return { uid, email: userEmail };
     } catch (error) {
       return rejectWithValue(error.message);
+    } finally {
+      _isRegistering = false;
     }
   },
 );

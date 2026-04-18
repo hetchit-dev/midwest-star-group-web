@@ -6,107 +6,85 @@ import {
   Truck,
   UserPlus,
   Zap,
-} from "lucide-react";
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router";
+} from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "../ui/Card";
-import { Input } from "../ui/Input";
-import { Label } from "../ui/Label";
-import { Button } from "../ui/Button";
-import { useDispatch } from "react-redux";
-import useFirebase from "../hooks/useFirebase";
-import { registerUserAction } from "../store/authSlice";
+} from '../ui/Card';
+import { Input } from '../ui/Input';
+import { Label } from '../ui/Label';
+import { Button } from '../ui/Button';
+import { useDispatch } from 'react-redux';
+import { registerUserAction } from '../store/authSlice';
 
 const Register = () => {
   const dispatch = useDispatch();
-  const { collections, addDataInCollection } = useFirebase();
   const navigate = useNavigate();
   // const { register } = useAuth();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
 
   const emailRegex = /\S+@\S+\.\S+/;
   const getPasswordStrength = (password) => {
-    if (!password) return { label: "", color: "" };
+    if (!password) return { label: '', color: '' };
 
-    if (password.length < 6) return { label: "Weak", color: "bg-red-500" };
+    if (password.length < 6) return { label: 'Weak', color: 'bg-red-500' };
 
     if (password.length < 10)
-      return { label: "Medium", color: "bg-yellow-500" };
+      return { label: 'Medium', color: 'bg-yellow-500' };
 
-    return { label: "Strong", color: "bg-green-500" };
+    return { label: 'Strong', color: 'bg-green-500' };
   };
   const passwordStrength = getPasswordStrength(password);
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setError("");
+    setError('');
 
     if (!firstName.trim() || !lastName.trim()) {
-      setError("Please enter your full name.");
+      setError('Please enter your full name.');
       return;
     }
 
     if (!emailRegex.test(email)) {
-      setError("Please enter a valid email address.");
+      setError('Please enter a valid email address.');
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+      setError('Password must be at least 6 characters.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError('Passwords do not match.');
       return;
     }
 
     try {
       setLoading(true);
 
-      const result = await dispatch(registerUserAction({ email, password }));
+      const result = await dispatch(
+        registerUserAction({ email, password, firstName, lastName }),
+      );
 
       if (registerUserAction.fulfilled.match(result)) {
-        const successWrite = await addDataInCollection(collections.users, {
-          uid: result.payload.uid,
-          firstname,
-          lastname,
-          email,
-          role: "user", // safer default
-          createdAt: new Date(),
-        });
-
-        if (!successWrite) {
-          setError(
-            "Account created but failed to save profile. Please contact support.",
-          );
-          setLoading(false);
-          return;
-        }
-
-        setSuccess(true);
-
-        setTimeout(() => {
-          navigate("/login");
-        }, 2000);
+        navigate('/login', { state: { registered: true } });
       } else {
-        setError(result.payload || "Registration failed.");
+        setError(result.payload || 'Registration failed.');
       }
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -219,14 +197,6 @@ const Register = () => {
             </CardHeader>
 
             <CardContent>
-              {success && (
-                <div className="flex items-center gap-3 p-4 rounded-lg bg-green-50 border border-green-500">
-                  <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  <p className="text-sm font-medium text-green-600">
-                    Account created successfully! Redirecting to login...
-                  </p>
-                </div>
-              )}
               <form className="space-y-4" onSubmit={handleSubmit}>
                 {error && (
                   <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 border border-danger">
@@ -322,11 +292,11 @@ const Register = () => {
                           className={`h-full transition-all ${passwordStrength.color}`}
                           style={{
                             width:
-                              passwordStrength.label === "Weak"
-                                ? "33%"
-                                : passwordStrength.label === "Medium"
-                                  ? "66%"
-                                  : "100%",
+                              passwordStrength.label === 'Weak'
+                                ? '33%'
+                                : passwordStrength.label === 'Medium'
+                                  ? '66%'
+                                  : '100%',
                           }}
                         />
                       </div>
