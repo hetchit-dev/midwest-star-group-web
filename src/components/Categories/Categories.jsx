@@ -78,7 +78,7 @@ function normalizeQuestion(doc) {
     questionType: doc.questionType,
     options: Array.isArray(doc.options) ? doc.options : [],
     sendNotification: doc.sendNotification ?? false,
-    priority: doc.priority ?? '0',
+    priority: Number(doc.priority ?? 0),
     minSelect: doc.minSelect ?? null,
     notes: doc.notes ?? null,
   };
@@ -142,7 +142,7 @@ const Categories = () => {
       );
       const normalized = raw
         .map(normalizeQuestion)
-        .sort((a, b) => Number(a.priority) - Number(b.priority));
+        .sort((a, b) => a.priority - b.priority);
       setQuestions(normalized);
       // Update count cache
       setQuestionCounts((prev) => ({ ...prev, [selectedCategory.id]: normalized.length }));
@@ -209,7 +209,7 @@ const Categories = () => {
     if (!selectedCategory) return;
     setMutationLoading(true);
 
-    const newPriority = String(questions.length + 1);
+    const newPriority = questions.length + 1;
     const doc = {
       categoryId: selectedCategory.id,
       title: data.title,
@@ -302,7 +302,7 @@ const Categories = () => {
     reordered.splice(dropIndex, 0, moved);
 
     // Assign new sequential priorities
-    const withNewPriorities = reordered.map((q, i) => ({ ...q, priority: String(i + 1) }));
+    const withNewPriorities = reordered.map((q, i) => ({ ...q, priority: i + 1 }));
     setQuestions(withNewPriorities);
 
     // Persist new priorities to Firebase in parallel
