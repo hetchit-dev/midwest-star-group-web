@@ -39,7 +39,7 @@ const useEmployees = () => {
 
   useEffect(() => {
     const loadEmployees = async () => {
-      await fetchEmployeeData();
+      await fetchEmployeeData(true);
     };
 
     loadEmployees();
