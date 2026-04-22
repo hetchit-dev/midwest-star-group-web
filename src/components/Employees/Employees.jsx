@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Search, Users, ChevronRight } from 'lucide-react';
 import { colors } from '../../constants/colors';
 import useFirebase from '../../hooks/useFirebase';
+import PageHeader from '../../ui/PageHeader';
 
 const Employees = () => {
   const navigate = useNavigate();
@@ -58,21 +59,12 @@ const Employees = () => {
   }, [employees, searchQuery]);
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 w-full">
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
-        <div className="p-2 rounded-lg" style={{ backgroundColor: colors.tealBackground }}>
-          <Users className="w-6 h-6" style={{ color: colors.primary }} />
-        </div>
-        <div>
-          <h1 className="text-xl sm:text-2xl font-semibold" style={{ color: colors.primary }}>
-            Employees
-          </h1>
-          <p className="text-sm" style={{ color: colors.slateGrayMedium }}>
-            Manage employee accounts and settings
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Employees"
+        subtitle="Manage employee accounts and settings"
+      />
 
       {/* Search Bar */}
       <div className="relative mb-6">
@@ -158,7 +150,7 @@ const Employees = () => {
                   )}
                 </div>
                 <ChevronRight
-                  className="w-5 h-5 flex-shrink-0 ml-2"
+                  className="w-5 h-5 shrink-0 ml-2"
                   style={{ color: colors.slateGrayMedium }}
                 />
               </div>

@@ -17,6 +17,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAuth, signOut } from 'firebase/auth';
 import { clearUser } from '../store/authSlice';
 import { app } from '../../firebase-config';
+import NotificationBell from './NotificationBell';
 
 const SideBar = () => {
   const auth = getAuth(app);
@@ -52,16 +53,21 @@ const SideBar = () => {
             Midwest Star Admin
           </h1>
         </div>
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-lg bg-[var(--color-primary-500)] active:scale-95 transition-transform"
-        >
-          {mobileMenuOpen ? (
-            <X className="w-6 h-6 text-white" />
-          ) : (
-            <Menu className="w-6 h-6 text-white" />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="bg-white/10 rounded-lg">
+            <NotificationBell mobile />
+          </div>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-lg bg-[var(--color-primary-500)] active:scale-95 transition-transform"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-6 h-6 text-white" />
+            ) : (
+              <Menu className="w-6 h-6 text-white" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* 2. OVERLAY */}
@@ -151,16 +157,15 @@ const SideBar = () => {
         </div>
       </aside>
 
-      {/* 4. MAIN CONTENT
-          Key Fix: Added 'mx-auto' and 'justify-center' logic
-      */}
+      {/* 4. MAIN CONTENT */}
       <main className="flex-1 flex flex-col min-w-0 h-full bg-background">
+        {/* Desktop top bar */}
+        <div className="hidden lg:flex items-center justify-end px-8 py-3 border-b border-border bg-background shrink-0">
+          <NotificationBell />
+        </div>
+
         <div className="flex-1 overflow-x-hidden overflow-y-auto">
-          {/* 'mx-auto' centers the content. 
-            'w-full max-w-screen-2xl' keeps it from getting too wide on monitors 
-            but allows it to fill the screen on Tablet/Mobile.
-          */}
-          <div className="p-4 md:p-8 pt-20 lg:pt-8 w-full max-w-screen-2xl mx-auto flex flex-col items-center lg:items-stretch">
+          <div className="p-4 md:p-8 pt-20 lg:pt-6 w-full max-w-screen-2xl mx-auto flex flex-col items-center lg:items-stretch">
             <div className="w-full">
               <Outlet />
             </div>

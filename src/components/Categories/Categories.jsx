@@ -21,6 +21,7 @@ import { DeleteQuestionDialog } from './DeleteQuestionDialog';
 import { AddQuestionDialog } from './AddQuestionDialog';
 import { EditQuestionDialog } from './EditQuestionDialog';
 import useFirebase from '../../hooks/useFirebase';
+import PageHeader from '../../ui/PageHeader';
 
 // Maps Firebase questionType (int) <-> internal type string
 const TYPE_INT_TO_STRING = {
@@ -319,16 +320,12 @@ const Categories = () => {
   };
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 w-full">
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-4 sm:mb-6 lg:mb-8">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold mb-2" style={{ color: colors.primary }}>
-          Inspection Categories
-        </h1>
-        <p className="text-xs sm:text-sm lg:text-base" style={{ color: colors.slateGrayMedium }}>
-          Manage inspection categories and questions
-        </p>
-      </div>
+      <PageHeader
+        title="Inspection Categories"
+        subtitle="Manage inspection categories and questions"
+      />
 
       <UpdateBanner />
 

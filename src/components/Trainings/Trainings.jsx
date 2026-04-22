@@ -5,6 +5,7 @@ import { AddTrainingDialog } from './AddTrainingDialog';
 import { EditTrainingDialog } from './EditTrainingDialog';
 import { DeleteTrainingDialog } from './DeleteTrainingDialog';
 import useFirebase from '../../hooks/useFirebase';
+import PageHeader from '../../ui/PageHeader';
 
 const Trainings = () => {
   const {
@@ -72,20 +73,13 @@ const Trainings = () => {
   };
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 w-full">
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1
-            className="text-xl sm:text-2xl lg:text-3xl font-semibold mb-1"
-            style={{ color: colors.primary }}
-          >
-            Trainings
-          </h1>
-          <p className="text-xs sm:text-sm lg:text-base" style={{ color: colors.slateGrayMedium }}>
-            Manage training modules for your team
-          </p>
-        </div>
+      <div className="mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <PageHeader
+          title="Trainings"
+          subtitle="Manage training modules for your team"
+        />
         <button
           onClick={() => setAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white hover:opacity-90 self-start sm:self-auto"
@@ -141,7 +135,7 @@ const Trainings = () => {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="flex items-center justify-center w-10 h-10 rounded-lg flex-shrink-0"
+                    className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
                     style={{ backgroundColor: colors.tealBackground }}
                   >
                     <BookOpen className="w-5 h-5" style={{ color: colors.secondary }} />
@@ -158,7 +152,7 @@ const Trainings = () => {
                     setSelectedTraining(training);
                     setEditOpen(true);
                   }}
-                  className="p-1.5 rounded-md border hover:bg-gray-50 flex-shrink-0"
+                  className="p-1.5 rounded-md border hover:bg-gray-50 shrink-0"
                   style={{ borderColor: colors.slateGrayLight, color: colors.secondary }}
                 >
                   <Edit className="w-4 h-4" />

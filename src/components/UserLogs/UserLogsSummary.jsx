@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
 import { Calendar } from '../../ui/Calendar';
 import useUserDailyLogs from '../../hooks/useUserDailyLogs';
 import useEmployees from '../../hooks/useEmployees';
+import PageHeader from '../../ui/PageHeader';
 
 const STATUS_LABELS = {
   all: 'All',
@@ -154,14 +155,10 @@ const UserLogsSummary = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold text-primary-700 tracking-tight mb-2">
-          User Activity Logs
-        </h1>
-        <p className="text-xs sm:text-sm lg:text-base text-muted-dark">
-          View employee inspection logs and earnings
-        </p>
-      </div>
+      <PageHeader
+        title="User Activity Logs"
+        subtitle="View employee inspection logs and earnings"
+      />
 
       {/* Date Navigation */}
       <Card>
