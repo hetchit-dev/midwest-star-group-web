@@ -79,6 +79,8 @@ function normalizeQuestion(doc) {
     options: Array.isArray(doc.options) ? doc.options : [],
     sendNotification: doc.sendNotification ?? false,
     priority: doc.priority ?? '0',
+    minSelect: doc.minSelect ?? null,
+    notes: doc.notes ?? null,
   };
 }
 
@@ -215,6 +217,8 @@ const Categories = () => {
       options: data.options.length > 0 ? data.options : null,
       sendNotification: data.sendNotification,
       priority: newPriority,
+      minSelect: data.minSelect ?? null,
+      notes: data.notes ?? null,
     };
 
     const id = await addDataInCollection(collections.questions, doc);
@@ -239,6 +243,8 @@ const Categories = () => {
       questionType: toTypeInt(data.type),
       options: data.options.length > 0 ? data.options : null,
       sendNotification: data.sendNotification,
+      minSelect: data.minSelect ?? null,
+      notes: data.notes ?? null,
     };
 
     const success = await updateDataInCollection(collections.questions, selectedQuestion.id, update);

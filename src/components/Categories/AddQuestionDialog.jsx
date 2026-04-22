@@ -16,6 +16,8 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   const [sendNotification, setSendNotification] = useState(false);
   const [options, setOptions] = useState([]);
   const [currentOption, setCurrentOption] = useState('');
+  const [minSelect, setMinSelect] = useState(0);
+  const [notes, setNotes] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -24,6 +26,8 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
       setSendNotification(false);
       setOptions([]);
       setCurrentOption('');
+      setMinSelect(1);
+      setNotes('');
     }
   }, [open]);
 
@@ -36,7 +40,26 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   };
 
   const handleRemoveOption = (index) => {
-    setOptions(options.filter((_, i) => i !== index));
+    const updated = options.filter((_, i) => i !== index);
+    setOptions(updated);
+    // Clamp minSelect if it now exceeds the new options count
+    if (minSelect > updated.length && updated.length > 0) {
+      setMinSelect(updated.length);
+    }
+  };
+
+  const handleTypeChange = (newType) => {
+    setType(newType);
+    if (newType !== 'multi-select') {
+      setMinSelect(1);
+    }
+  };
+
+  const handleMinSelectChange = (val) => {
+    const num = Number(val);
+    if (num < 0) return setMinSelect(0);
+    if (options.length > 0 && num > options.length) return setMinSelect(options.length);
+    setMinSelect(num);
   };
 
   const handleSave = () => {
@@ -48,11 +71,17 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
       alert('Please add at least one option for select type questions');
       return;
     }
+    if (type === 'multi-select' && minSelect > options.length) {
+      alert(`Minimum selections (${minSelect}) cannot exceed total options (${options.length})`);
+      return;
+    }
     onSave({
       title: title.trim(),
       type,
       sendNotification,
       options: type === 'single-select' || type === 'multi-select' ? options : [],
+      minSelect: type === 'multi-select' ? minSelect : null,
+      notes: notes.trim() || null,
     });
   };
 
@@ -107,7 +136,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => handleTypeChange(e.target.value)}
               className="w-full rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
               style={{ border: `1px solid ${colors.slateGrayLight}`, color: colors.primary }}
             >
@@ -170,6 +199,49 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
               </div>
             </div>
           )}
+
+          {/* Minimum Selections — multi-select only */}
+          {type === 'multi-select' && (
+            <div>
+              <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+                Minimum Selections Required
+              </label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  min={0}
+                  max={options.length || 1}
+                  value={minSelect}
+                  onChange={(e) => handleMinSelectChange(e.target.value)}
+                  className="w-24 rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                  style={{ border: `1px solid ${colors.slateGrayLight}` }}
+                />
+                <span className="text-sm" style={{ color: colors.slateGrayMedium }}>
+                  out of {options.length || '—'} option{options.length !== 1 ? 's' : ''}
+                </span>
+              </div>
+              {options.length > 0 && minSelect > options.length && (
+                <p className="text-xs mt-1" style={{ color: colors.error }}>
+                  Cannot exceed total number of options ({options.length})
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Notes */}
+          <div>
+            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+              Additional Notes
+            </label>
+            <textarea
+              placeholder="Optional notes or instructions for this question..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              className="w-full rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 resize-none"
+              style={{ border: `1px solid ${colors.slateGrayLight}` }}
+            />
+          </div>
 
           {/* Notification */}
           <div className="flex items-center gap-2">
