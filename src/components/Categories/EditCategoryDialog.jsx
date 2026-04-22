@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Clock, Trash2, X } from 'lucide-react';
+import { Clock, X } from 'lucide-react';
 import { colors } from '../../constants/colors';
 
-export function EditCategoryDialog({ open, onOpenChange, category, onSave, onDelete, loading }) {
+export function EditCategoryDialog({ open, onOpenChange, category, onSave, loading }) {
   const [hours, setHours] = useState('1');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -51,7 +51,7 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, onDel
           <div>
             <h2 className="text-lg font-semibold" style={{ color: colors.primary }}>Edit Category</h2>
             <p className="text-sm mt-0.5" style={{ color: colors.slateGrayDark }}>
-              Update category details or delete this category.
+              Update category details.
             </p>
           </div>
           <button
@@ -136,33 +136,22 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, onDel
         </div>
 
         {/* Footer */}
-        <div className="flex justify-between items-center px-6 py-4 border-t" style={{ borderColor: colors.slateGrayLight }}>
+        <div className="flex justify-start gap-3 px-6 py-4 border-t" style={{ borderColor: colors.slateGrayLight }}>
           <button
-            onClick={onDelete}
+            onClick={handleSave}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 rounded-md text-sm border hover:bg-red-50 disabled:opacity-60"
-            style={{ borderColor: colors.errorLight, color: colors.error }}
+            className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"
+            style={{ backgroundColor: colors.secondary }}
           >
-            <Trash2 className="w-4 h-4" />
-            Delete Category
+            {loading ? 'Saving...' : 'Update Category'}
           </button>
-          <div className="flex gap-3">
-            <button
-              onClick={() => onOpenChange(false)}
-              className="px-4 py-2 rounded-md text-sm border hover:bg-gray-50"
-              style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={loading}
-              className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"
-              style={{ backgroundColor: colors.secondary }}
-            >
-              {loading ? 'Saving...' : 'Update Category'}
-            </button>
-          </div>
+          <button
+            onClick={() => onOpenChange(false)}
+            className="px-4 py-2 rounded-md text-sm border hover:bg-gray-50"
+            style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>

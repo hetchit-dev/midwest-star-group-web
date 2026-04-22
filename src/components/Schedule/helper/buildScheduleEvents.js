@@ -36,8 +36,9 @@ export const buildScheduleEvents = ({
     hours = parseInt(hours);
     minutes = parseInt(minutes);
 
-    if (modifier === 'PM' && hours !== 12) hours += 12;
-    if (modifier === 'AM' && hours === 12) hours = 0;
+    const mod = modifier?.toUpperCase();
+    if (mod === 'PM' && hours !== 12) hours += 12;
+    if (mod === 'AM' && hours === 12) hours = 0;
 
     d.setHours(hours, minutes, 0, 0);
     return d;

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   Plus,
   Edit,
+  Trash2,
   FileText,
   Hash,
   CheckSquare,
@@ -328,7 +329,7 @@ const Categories = () => {
       <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
         {/* Categories List */}
         <div
-          className="w-full lg:w-80 flex-shrink-0 rounded-xl border"
+          className="w-full lg:w-80 shrink-0 rounded-xl border"
           style={{ borderColor: colors.slateGrayLight, backgroundColor: colors.white }}
         >
           <div
@@ -459,6 +460,14 @@ const Categories = () => {
                     Edit
                   </button>
                   <button
+                    onClick={() => setDeleteCategoryOpen(true)}
+                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm border hover:bg-red-50 flex-1 sm:flex-none justify-center"
+                    style={{ borderColor: colors.error, color: colors.error }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </button>
+                  <button
                     onClick={() => setAddQuestionOpen(true)}
                     className="flex items-center gap-1 px-3 py-2 rounded-md text-sm text-white hover:opacity-90 flex-1 sm:flex-none justify-center"
                     style={{ backgroundColor: colors.secondary }}
@@ -505,7 +514,7 @@ const Categories = () => {
                       cursor: 'grab',
                     }}
                   >
-                    <GripVertical className="w-5 h-5 flex-shrink-0" style={{ color: colors.slateGrayMedium }} />
+                    <GripVertical className="w-5 h-5 shrink-0" style={{ color: colors.slateGrayMedium }} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span
@@ -540,7 +549,7 @@ const Categories = () => {
                         setEditQuestionOpen(true);
                       }}
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="px-3 py-1.5 rounded-md text-sm border hover:bg-teal-50 flex items-center flex-shrink-0"
+                      className="px-3 py-1.5 rounded-md text-sm border hover:bg-teal-50 flex items-center shrink-0"
                       style={{ borderColor: colors.slateGrayLight, color: colors.secondary, cursor: 'pointer' }}
                     >
                       <Edit className="w-4 h-4" />
