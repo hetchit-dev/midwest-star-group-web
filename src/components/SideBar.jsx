@@ -28,11 +28,11 @@ const SideBar = () => {
   const user = useSelector((state) => state.auth.user);
   const navItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/schedule', label: 'Schedule', icon: Calendar },
+    { path: '/employees', label: 'Employees', icon: Users },
     { path: '/categories', label: 'Categories', icon: FolderKanban },
+    { path: '/schedule', label: 'Schedule', icon: Calendar },
     { path: '/logs', label: 'Logs', icon: ClipboardList },
     { path: '/trainings', label: 'Trainings', icon: GraduationCap },
-    { path: '/employees', label: 'Employees', icon: Users },
   ];
 
   const handleLogout = async () => {

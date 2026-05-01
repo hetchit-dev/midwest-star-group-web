@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { GripVertical, X } from 'lucide-react';
 import { colors } from '../../constants/colors';
 
 const QUESTION_TYPES = [
@@ -18,6 +18,8 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   const [currentOption, setCurrentOption] = useState('');
   const [minSelect, setMinSelect] = useState(0);
   const [notes, setNotes] = useState('');
+  const [draggingIndex, setDraggingIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
 
   useEffect(() => {
     if (open) {
@@ -42,10 +44,31 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   const handleRemoveOption = (index) => {
     const updated = options.filter((_, i) => i !== index);
     setOptions(updated);
-    // Clamp minSelect if it now exceeds the new options count
     if (minSelect > updated.length && updated.length > 0) {
       setMinSelect(updated.length);
     }
+  };
+
+  const handleDragStart = (index) => setDraggingIndex(index);
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDrop = (index) => {
+    if (draggingIndex === null || draggingIndex === index) return;
+    const reordered = [...options];
+    const [moved] = reordered.splice(draggingIndex, 1);
+    reordered.splice(index, 0, moved);
+    setOptions(reordered);
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggingIndex(null);
+    setDragOverIndex(null);
   };
 
   const handleTypeChange = (newType) => {
@@ -177,17 +200,32 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                   </button>
                 </div>
                 {options.length > 0 && (
-                  <div className="p-3 rounded-lg space-y-2" style={{ backgroundColor: colors.offWhite }}>
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: colors.offWhite }}>
                     {options.map((option, index) => (
                       <div
                         key={index}
-                        className="flex items-center justify-between p-2 rounded"
-                        style={{ backgroundColor: colors.white }}
+                        draggable
+                        onDragStart={() => handleDragStart(index)}
+                        onDragOver={(e) => handleDragOver(e, index)}
+                        onDrop={() => handleDrop(index)}
+                        onDragEnd={handleDragEnd}
+                        className="flex items-center gap-2 p-2 rounded transition-colors"
+                        style={{
+                          backgroundColor: dragOverIndex === index && draggingIndex !== index
+                            ? colors.tealBackground
+                            : colors.white,
+                          border: dragOverIndex === index && draggingIndex !== index
+                            ? `1px dashed ${colors.lightPrimary}`
+                            : '1px solid transparent',
+                          opacity: draggingIndex === index ? 0.4 : 1,
+                          cursor: 'grab',
+                        }}
                       >
-                        <span className="text-sm" style={{ color: colors.primary }}>{option}</span>
+                        <GripVertical className="w-4 h-4 shrink-0" style={{ color: colors.slateGrayLight }} />
+                        <span className="text-sm flex-1" style={{ color: colors.primary }}>{option}</span>
                         <button
                           onClick={() => handleRemoveOption(index)}
-                          className="p-1 rounded hover:bg-red-50"
+                          className="p-1 rounded hover:bg-red-50 shrink-0"
                           style={{ color: colors.error }}
                         >
                           <X className="w-4 h-4" />

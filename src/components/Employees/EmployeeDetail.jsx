@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Mail, DollarSign, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  Mail,
+  DollarSign,
+  Plus,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { colors } from '../../constants/colors';
 import useFirebase from '../../hooks/useFirebase';
 import { useSelector } from 'react-redux';
@@ -15,14 +24,23 @@ const toDate = (val) => {
 
 const Toast = ({ toast }) => {
   if (!toast) return null;
+  const isError = toast.type === 'error';
   return (
     <div
-      className="fixed bottom-4 right-4 z-50 px-5 py-3 rounded-lg text-white font-medium shadow-lg"
+      className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border"
       style={{
-        backgroundColor: toast.type === 'error' ? colors.error : colors.success,
+        backgroundColor: isError ? colors.errorBackground : colors.successBackground,
+        borderColor: isError ? colors.errorLight : colors.success,
+        color: isError ? colors.error : colors.success,
+        minWidth: '260px',
+        maxWidth: '360px',
       }}
     >
-      {toast.message}
+      {isError
+        ? <XCircle className="w-5 h-5 shrink-0" />
+        : <CheckCircle2 className="w-5 h-5 shrink-0" />
+      }
+      <span className="text-sm font-medium">{toast.message}</span>
     </div>
   );
 };
@@ -82,6 +100,8 @@ const EmployeeDetail = () => {
   const [assignedNames, setAssignedNames] = useState([]); // string[] from user-trainings.trainings
   const [trainingDocId, setTrainingDocId] = useState(null); // the user-trainings doc ID
   const [selectedTraining, setSelectedTraining] = useState('');
+  const [trainingDropdownOpen, setTrainingDropdownOpen] = useState(false);
+  const [trainingToDelete, setTrainingToDelete] = useState(null);
 
   const [toast, setToast] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -349,8 +369,14 @@ const EmployeeDetail = () => {
             </h2>
             <p className="text-sm mb-6" style={{ color: colors.slateGrayDark }}>
               Are you sure you want to pay out{' '}
-              <span className="font-semibold">${parseFloat(payoutAmount).toFixed(2)}</span> to{' '}
-              <span className="font-semibold">{employee.firstname} {employee.lastname}</span>?
+              <span className="font-semibold">
+                ${parseFloat(payoutAmount).toFixed(2)}
+              </span>{' '}
+              to{' '}
+              <span className="font-semibold">
+                {employee.firstname} {employee.lastname}
+              </span>
+              ?
             </p>
             <div className="flex gap-3 justify-end">
               <button
@@ -368,6 +394,52 @@ const EmployeeDetail = () => {
                 style={{ backgroundColor: colors.primary, color: colors.white }}
               >
                 Confirm
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete training confirmation modal */}
+      {trainingToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div
+            className="w-full max-w-sm mx-4 p-6 rounded-xl shadow-xl"
+            style={{ backgroundColor: colors.white }}
+          >
+            <h2
+              className="text-lg font-semibold mb-2"
+              style={{ color: colors.primary }}
+            >
+              Remove Training
+            </h2>
+            <p className="text-sm mb-6" style={{ color: colors.slateGrayDark }}>
+              Are you sure you want to remove{' '}
+              <span className="font-semibold">{trainingToDelete}</span> from{' '}
+              <span className="font-semibold">
+                {employee.firstname} {employee.lastname}
+              </span>
+              ?
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setTrainingToDelete(null)}
+                className="px-4 py-2 rounded-lg text-sm font-medium border transition-opacity hover:opacity-70"
+                style={{
+                  borderColor: colors.slateGrayLight,
+                  color: colors.slateGrayDark,
+                }}
+              >
+                Cancel
+              </button>
+              <Button
+                onClick={() => {
+                  handleDeleteTraining(trainingToDelete);
+                  setTrainingToDelete(null);
+                }}
+                style={{ backgroundColor: colors.error, color: colors.white }}
+              >
+                Remove
               </Button>
             </div>
           </div>
@@ -486,7 +558,7 @@ const EmployeeDetail = () => {
               >
                 Payout Amount
               </span>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <span
                     className="absolute left-3 top-1/2 -translate-y-1/2"
@@ -501,7 +573,7 @@ const EmployeeDetail = () => {
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    className="w-full pl-8 pr-4 py-3 rounded-lg border outline-none transition-colors"
+                    className="w-full h-11 pl-8 pr-4 rounded-lg border outline-none transition-colors"
                     style={{
                       borderColor: colors.slateGrayLight,
                       backgroundColor: colors.white,
@@ -522,6 +594,7 @@ const EmployeeDetail = () => {
                     !payoutAmount ||
                     parseFloat(payoutAmount) <= 0
                   }
+                  className="h-11 shrink-0"
                   style={{
                     backgroundColor: colors.primary,
                     color: colors.white,
@@ -633,7 +706,6 @@ const EmployeeDetail = () => {
                           {Math.abs(txn.amount).toFixed(2)}
                         </p>
                       </div>
-
                     </div>
                   );
                 })}
@@ -667,33 +739,87 @@ const EmployeeDetail = () => {
                 Add Training
               </span>
               <div className="flex gap-2">
-                <select
-                  value={selectedTraining}
-                  onChange={(e) => setSelectedTraining(e.target.value)}
-                  className="flex-1 px-3 py-2.5 rounded-lg border outline-none transition-colors text-sm"
-                  style={{
-                    borderColor: colors.slateGrayLight,
-                    backgroundColor: colors.white,
-                    color: selectedTraining
-                      ? colors.black
-                      : colors.slateGrayMedium,
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = colors.primary)}
-                  onBlur={(e) =>
-                    (e.target.style.borderColor = colors.slateGrayLight)
-                  }
-                >
-                  <option value="">Select a training...</option>
-                  {availableTrainings.length === 0 ? (
-                    <option disabled>All trainings assigned</option>
-                  ) : (
-                    availableTrainings.map((t) => (
-                      <option key={t.id} value={t.title}>
-                        {t.title}
-                      </option>
-                    ))
+                <div className="relative flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setTrainingDropdownOpen((v) => !v)}
+                    onBlur={() =>
+                      setTimeout(() => setTrainingDropdownOpen(false), 150)
+                    }
+                    className="w-full flex items-center justify-between h-11 pl-3 pr-3 rounded-lg border-2 text-sm transition-colors outline-none"
+                    style={{
+                      borderColor: colors.lightPrimary,
+                      backgroundColor: colors.white,
+                      color: selectedTraining
+                        ? colors.black
+                        : colors.slateGrayMedium,
+                    }}
+                  >
+                    <span>{selectedTraining || 'Select a training...'}</span>
+                    <ChevronDown
+                      className="w-4 h-4 transition-transform shrink-0"
+                      style={{
+                        color: colors.slateGrayMedium,
+                        transform: trainingDropdownOpen
+                          ? 'rotate(180deg)'
+                          : 'rotate(0deg)',
+                      }}
+                    />
+                  </button>
+
+                  {trainingDropdownOpen && (
+                    <div
+                      className="absolute z-20 mt-1 w-full rounded-lg border-2 shadow-lg overflow-y-auto max-h-48"
+                      style={{
+                        borderColor: colors.lightPrimary,
+                        backgroundColor: colors.white,
+                      }}
+                    >
+                      {availableTrainings.length === 0 ? (
+                        <div
+                          className="px-3 py-2.5 text-sm"
+                          style={{ color: colors.slateGrayMedium }}
+                        >
+                          All trainings assigned
+                        </div>
+                      ) : (
+                        availableTrainings.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedTraining(t.title);
+                              setTrainingDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-2.5 text-sm transition-colors"
+                            style={{
+                              backgroundColor:
+                                selectedTraining === t.title
+                                  ? colors.tealBackground
+                                  : 'transparent',
+                              color:
+                                selectedTraining === t.title
+                                  ? colors.primary
+                                  : colors.black,
+                            }}
+                            onMouseEnter={(e) => {
+                              if (selectedTraining !== t.title)
+                                e.currentTarget.style.backgroundColor =
+                                  colors.tealBackground;
+                            }}
+                            onMouseLeave={(e) => {
+                              if (selectedTraining !== t.title)
+                                e.currentTarget.style.backgroundColor =
+                                  'transparent';
+                            }}
+                          >
+                            {t.title}
+                          </button>
+                        ))
+                      )}
+                    </div>
                   )}
-                </select>
+                </div>
                 <Button
                   onClick={handleAddTraining}
                   disabled={actionLoading || !selectedTraining}
@@ -739,7 +865,7 @@ const EmployeeDetail = () => {
                       {name}
                     </p>
                     <button
-                      onClick={() => handleDeleteTraining(name)}
+                      onClick={() => setTrainingToDelete(name)}
                       disabled={actionLoading}
                       className="p-2 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
                     >

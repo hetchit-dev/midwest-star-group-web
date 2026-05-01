@@ -2,7 +2,13 @@ import { useState, useEffect } from 'react';
 import { Clock, X } from 'lucide-react';
 import { colors } from '../../constants/colors';
 
-export function EditCategoryDialog({ open, onOpenChange, category, onSave, loading }) {
+export function EditCategoryDialog({
+  open,
+  onOpenChange,
+  category,
+  onSave,
+  loading,
+}) {
   const [hours, setHours] = useState('1');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -35,7 +41,12 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
       alert('Please enter a valid amount');
       return;
     }
-    onSave({ title: title.trim(), description: description.trim(), amount: parsedAmount, hours: Number(hours) });
+    onSave({
+      title: title.trim(),
+      description: description.trim(),
+      amount: parsedAmount,
+      hours: Number(hours),
+    });
   };
 
   if (!open || !category) return null;
@@ -47,10 +58,21 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
         style={{ backgroundColor: colors.white }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b" style={{ borderColor: colors.slateGrayLight }}>
+        <div
+          className="flex items-center justify-between px-6 pt-6 pb-4 border-b"
+          style={{ borderColor: colors.slateGrayLight }}
+        >
           <div>
-            <h2 className="text-lg font-semibold" style={{ color: colors.primary }}>Edit Category</h2>
-            <p className="text-sm mt-0.5" style={{ color: colors.slateGrayDark }}>
+            <h2
+              className="text-lg font-semibold"
+              style={{ color: colors.primary }}
+            >
+              Edit Category
+            </h2>
+            <p
+              className="text-sm mt-0.5"
+              style={{ color: colors.slateGrayDark }}
+            >
               Update category details.
             </p>
           </div>
@@ -67,10 +89,16 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
         <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
           {/* Hours */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               <span className="flex items-center gap-2">
-                <Clock className="w-4 h-4" style={{ color: colors.secondary }} />
-                Estimated Hours to Complete *
+                <Clock
+                  className="w-4 h-4"
+                  style={{ color: colors.secondary }}
+                />
+                Should be completed within *
               </span>
             </label>
             <select
@@ -92,7 +120,10 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
 
           {/* Name */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Category Name *
             </label>
             <input
@@ -106,7 +137,10 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
 
           {/* Description */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Description *
             </label>
             <textarea
@@ -120,7 +154,10 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
 
           {/* Amount */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Amount ($) *
             </label>
             <input
@@ -136,7 +173,10 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
         </div>
 
         {/* Footer */}
-        <div className="flex justify-start gap-3 px-6 py-4 border-t" style={{ borderColor: colors.slateGrayLight }}>
+        <div
+          className="flex justify-start gap-3 px-6 py-4 border-t"
+          style={{ borderColor: colors.slateGrayLight }}
+        >
           <button
             onClick={handleSave}
             disabled={loading}
@@ -148,7 +188,10 @@ export function EditCategoryDialog({ open, onOpenChange, category, onSave, loadi
           <button
             onClick={() => onOpenChange(false)}
             className="px-4 py-2 rounded-md text-sm border hover:bg-gray-50"
-            style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
+            style={{
+              borderColor: colors.slateGrayLight,
+              color: colors.slateGrayDark,
+            }}
           >
             Cancel
           </button>

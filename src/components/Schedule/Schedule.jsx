@@ -119,7 +119,7 @@ const Schedule = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background sm:px-6 sm:py-6 md:px-8 md:py-10">
+    <div className="min-h-screen bg-background">
       <ScheduleHeader />
       <div className="mb-8 flex justify-center sm:justify-start">
         <div className="inline-flex rounded-md p-1.5 bg-surface border border-border shadow-sm gap-1 mt-5">

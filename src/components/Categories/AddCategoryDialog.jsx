@@ -35,7 +35,12 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
       alert('Please enter a valid amount');
       return;
     }
-    onSave({ title: title.trim(), description: description.trim(), amount: parsedAmount, hours: Number(hours) });
+    onSave({
+      title: title.trim(),
+      description: description.trim(),
+      amount: parsedAmount,
+      hours: Number(hours),
+    });
   };
 
   if (!open) return null;
@@ -47,11 +52,23 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
         style={{ backgroundColor: colors.white }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b" style={{ borderColor: colors.slateGrayLight }}>
+        <div
+          className="flex items-center justify-between px-6 pt-6 pb-4 border-b"
+          style={{ borderColor: colors.slateGrayLight }}
+        >
           <div>
-            <h2 className="text-lg font-semibold" style={{ color: colors.primary }}>Add New Category</h2>
-            <p className="text-sm mt-0.5" style={{ color: colors.slateGrayDark }}>
-              Create a new inspection category with name, description, and amount.
+            <h2
+              className="text-lg font-semibold"
+              style={{ color: colors.primary }}
+            >
+              Add New Category
+            </h2>
+            <p
+              className="text-sm mt-0.5"
+              style={{ color: colors.slateGrayDark }}
+            >
+              Create a new inspection category with name, description, and
+              amount.
             </p>
           </div>
           <button
@@ -67,10 +84,16 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
         <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
           {/* Hours */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               <span className="flex items-center gap-2">
-                <Clock className="w-4 h-4" style={{ color: colors.secondary }} />
-                Estimated Hours to Complete *
+                <Clock
+                  className="w-4 h-4"
+                  style={{ color: colors.secondary }}
+                />
+                Should be completed within *
               </span>
             </label>
             <select
@@ -88,14 +111,20 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
                 </option>
               ))}
             </select>
-            <p className="text-xs mt-1" style={{ color: colors.slateGrayMedium }}>
+            <p
+              className="text-xs mt-1"
+              style={{ color: colors.slateGrayMedium }}
+            >
               This field must be completed first
             </p>
           </div>
 
           {/* Name */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Category Name *
             </label>
             <input
@@ -110,7 +139,10 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
 
           {/* Description */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Description *
             </label>
             <textarea
@@ -125,7 +157,10 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
 
           {/* Amount */}
           <div>
-            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+            <label
+              className="block mb-1.5 text-sm font-medium"
+              style={{ color: colors.primary }}
+            >
               Amount ($) *
             </label>
             <input
@@ -142,11 +177,17 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t" style={{ borderColor: colors.slateGrayLight }}>
+        <div
+          className="flex justify-end gap-3 px-6 py-4 border-t"
+          style={{ borderColor: colors.slateGrayLight }}
+        >
           <button
             onClick={() => onOpenChange(false)}
             className="px-4 py-2 rounded-md text-sm border hover:bg-gray-50"
-            style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
+            style={{
+              borderColor: colors.slateGrayLight,
+              color: colors.slateGrayDark,
+            }}
           >
             Cancel
           </button>

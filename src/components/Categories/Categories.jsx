@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
+  ArrowLeft,
   Plus,
   Edit,
   Trash2,
@@ -329,10 +330,10 @@ const Categories = () => {
 
       <UpdateBanner />
 
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-        {/* Categories List */}
+      <div className="flex flex-col xl:flex-row gap-4 sm:gap-6">
+        {/* Categories List — hidden on mobile once a category is selected */}
         <div
-          className="w-full lg:w-80 shrink-0 rounded-xl border"
+          className={`w-full xl:w-80 shrink-0 rounded-xl border ${selectedCategory ? 'hidden xl:block' : 'block'}`}
           style={{ borderColor: colors.slateGrayLight, backgroundColor: colors.white }}
         >
           <div
@@ -417,14 +418,25 @@ const Categories = () => {
           </div>
         </div>
 
-        {/* Questions Panel */}
+        {/* Questions Panel — hidden on mobile until a category is selected */}
         <div
-          className="flex-1 min-w-0 rounded-xl border"
+          className={`flex-1 min-w-0 rounded-xl border ${!selectedCategory ? 'hidden xl:block' : 'block'}`}
           style={{ borderColor: colors.slateGrayLight, backgroundColor: colors.white }}
         >
           <div className="px-6 pt-5 pb-4 border-b" style={{ borderColor: colors.slateGrayLight }}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3">
               <div>
+                {/* Back button — mobile only */}
+                {selectedCategory && (
+                  <button
+                    onClick={() => setSelectedCategory(null)}
+                    className="flex xl:hidden items-center gap-1.5 text-sm mb-3 -ml-1"
+                    style={{ color: colors.secondary }}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Categories
+                  </button>
+                )}
                 <h2 className="text-base sm:text-lg font-semibold mb-1" style={{ color: colors.primary }}>
                   {selectedCategory ? selectedCategory.title : 'Select a Category'}
                 </h2>
@@ -453,29 +465,31 @@ const Categories = () => {
                 )}
               </div>
               {selectedCategory && (
-                <div className="flex gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full xl:w-auto">
+                  {/* Icon-only secondary actions */}
                   <button
                     onClick={() => setEditCategoryOpen(true)}
-                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm border hover:bg-gray-50 flex-1 sm:flex-none justify-center"
+                    title="Edit category"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors hover:bg-gray-50 shrink-0"
                     style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
                   >
                     <Edit className="w-4 h-4" />
-                    Edit
                   </button>
                   <button
                     onClick={() => setDeleteCategoryOpen(true)}
-                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm border hover:bg-red-50 flex-1 sm:flex-none justify-center"
-                    style={{ borderColor: colors.error, color: colors.error }}
+                    title="Delete category"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors hover:bg-red-50 shrink-0"
+                    style={{ borderColor: colors.errorLight, color: colors.error }}
                   >
                     <Trash2 className="w-4 h-4" />
-                    Delete
                   </button>
+                  {/* Primary action — full width on mobile, auto on desktop */}
                   <button
                     onClick={() => setAddQuestionOpen(true)}
-                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm text-white hover:opacity-90 flex-1 sm:flex-none justify-center"
+                    className="flex items-center justify-center gap-2 h-9 px-4 rounded-lg text-sm font-medium text-white hover:opacity-90 transition-opacity flex-1 xl:flex-none"
                     style={{ backgroundColor: colors.secondary }}
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="w-4 h-4 shrink-0" />
                     Add Question
                   </button>
                 </div>
@@ -489,7 +503,7 @@ const Categories = () => {
                 className="flex items-center justify-center rounded-lg"
                 style={{ height: 'calc(100vh - 350px)', backgroundColor: colors.offWhite }}
               >
-                <p style={{ color: colors.slateGrayMedium }}>
+                <p className="text-center" style={{ color: colors.slateGrayMedium }}>
                   Please select a category to view questions
                 </p>
               </div>

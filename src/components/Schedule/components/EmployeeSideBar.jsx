@@ -30,23 +30,32 @@ const EmployeeSideBar = ({
       </div>
 
       <div className="space-y-2 max-h-[75vh] overflow-y-auto">
-        {filteredEmployees?.map((emp) => (
-          <button
-            key={emp.id}
-            onClick={() => setSelectedEmployee(emp)}
-            className={`w-full text-left p-3 rounded-md transition ${
-              selectedEmployee?.id === emp.id
-                ? 'bg-primary-50 border-l-4 border-primary-500'
-                : 'bg-muted hover:bg-primary-50'
-            }`}
-          >
-            <p className="font-medium text-primary-700">
-              {emp.firstname} {emp.lastname}
+        {filteredEmployees?.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <Search className="w-8 h-8 text-muted-dark opacity-40 mb-2" />
+            <p className="text-sm font-medium text-primary-700">No employees found</p>
+            <p className="text-xs text-muted-dark mt-1">
+              No results for &ldquo;{search}&rdquo;
             </p>
-
-            <p className="text-xs text-muted-dark">{emp.email}</p>
-          </button>
-        ))}
+          </div>
+        ) : (
+          filteredEmployees?.map((emp) => (
+            <button
+              key={emp.id}
+              onClick={() => setSelectedEmployee(emp)}
+              className={`w-full text-left p-3 rounded-md transition ${
+                selectedEmployee?.id === emp.id
+                  ? 'bg-primary-50 border-l-4 border-primary-500'
+                  : 'bg-muted hover:bg-primary-50'
+              }`}
+            >
+              <p className="font-medium text-primary-700">
+                {emp.firstname} {emp.lastname}
+              </p>
+              <p className="text-xs text-muted-dark">{emp.email}</p>
+            </button>
+          ))
+        )}
       </div>
     </div>
   );
