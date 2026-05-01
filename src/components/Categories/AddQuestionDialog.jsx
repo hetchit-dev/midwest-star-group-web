@@ -16,6 +16,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   const [sendNotification, setSendNotification] = useState(false);
   const [options, setOptions] = useState([]);
   const [currentOption, setCurrentOption] = useState('');
+  const [optionError, setOptionError] = useState('');
   const [minSelect, setMinSelect] = useState(0);
   const [notes, setNotes] = useState('');
   const [draggingIndex, setDraggingIndex] = useState(null);
@@ -35,10 +36,14 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
 
   const handleAddOption = () => {
     const trimmed = currentOption.trim();
-    if (trimmed && !options.includes(trimmed)) {
-      setOptions([...options, trimmed]);
-      setCurrentOption('');
+    if (!trimmed) return;
+    if (options.includes(trimmed)) {
+      setOptionError(`"${trimmed}" already exists.`);
+      return;
     }
+    setOptions([...options, trimmed]);
+    setCurrentOption('');
+    setOptionError('');
   };
 
   const handleRemoveOption = (index) => {
@@ -181,7 +186,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                     type="text"
                     placeholder="Enter an option"
                     value={currentOption}
-                    onChange={(e) => setCurrentOption(e.target.value)}
+                    onChange={(e) => { setCurrentOption(e.target.value); setOptionError(''); }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -189,7 +194,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                       }
                     }}
                     className="flex-1 rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                    style={{ border: `1px solid ${colors.slateGrayLight}` }}
+                    style={{ border: `1px solid ${optionError ? colors.error : colors.slateGrayLight}` }}
                   />
                   <button
                     onClick={handleAddOption}
@@ -199,6 +204,9 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                     Add
                   </button>
                 </div>
+                {optionError && (
+                  <p className="text-xs mt-1" style={{ color: colors.error }}>{optionError}</p>
+                )}
                 {options.length > 0 && (
                   <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: colors.offWhite }}>
                     {options.map((option, index) => (

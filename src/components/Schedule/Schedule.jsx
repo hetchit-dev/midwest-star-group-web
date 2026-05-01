@@ -125,18 +125,20 @@ const Schedule = () => {
         <div className="inline-flex rounded-md p-1.5 bg-surface border border-border shadow-sm gap-1 mt-5">
           <button
             onClick={() => setViewMode('individual')}
-            className={`flex items-center gap-2 px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-3 sm:px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
               viewMode === 'individual'
                 ? 'bg-primary-500 text-white shadow-md'
                 : 'text-muted-dark hover:bg-primary-50 hover:text-primary-700'
             }`}
           >
             <User size={18} />
-            Individual Schedule
+            <span className="hidden sm:inline">Individual</span>
+            <span className="sm:hidden">My</span>
+            <span> Schedule</span>
           </button>
           <button
             onClick={() => setViewMode('team')}
-            className={`flex items-center gap-2 px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
+            className={`flex items-center gap-2 px-3 sm:px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
               viewMode === 'team'
                 ? 'bg-primary-500 text-white shadow-md'
                 : 'text-muted-dark hover:bg-primary-50 hover:text-primary-700'
@@ -152,19 +154,23 @@ const Schedule = () => {
       <div className="transition-opacity duration-300">
         {viewMode === 'individual' ? (
           <div className="flex flex-col lg:flex-row gap-6 mt-8">
-            <EmployeeSideBar
-              filteredEmployees={filteredEmployees}
-              selectedEmployee={selectedEmployee}
-              setSelectedEmployee={setSelectedEmployee}
-              search={search}
-              setSearch={setSearch}
-              isLoading={isLoading}
-            />
+            {/* Sidebar — hidden on mobile when employee is selected */}
+            <div className={selectedEmployee ? 'hidden lg:block' : 'block'}>
+              <EmployeeSideBar
+                filteredEmployees={filteredEmployees}
+                selectedEmployee={selectedEmployee}
+                setSelectedEmployee={setSelectedEmployee}
+                search={search}
+                setSearch={setSearch}
+                isLoading={isLoading}
+              />
+            </div>
 
             <CalendarContainer
               localizer={localizer}
               events={events}
               selectedEmployee={selectedEmployee}
+              setSelectedEmployee={setSelectedEmployee}
               eventStyleGetter={eventStyleGetter}
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}

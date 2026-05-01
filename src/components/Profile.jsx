@@ -326,13 +326,13 @@ const Profile = () => {
                 </button>
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 {!firebaseUser?.emailVerified && (
                   <Button
                     type="button"
                     onClick={handleSendVerification}
                     variant="outline"
-                    className="flex-1 h-11 border-2 border-primary-500 text-primary-600 hover:bg-primary-50 flex items-center justify-center gap-2"
+                    className="w-full sm:flex-1 h-11 border-2 border-primary-500 text-primary-600 hover:bg-primary-50 flex items-center justify-center gap-2"
                   >
                     <Mail className="w-4 h-4" />
                     Send Verification Email
@@ -341,7 +341,7 @@ const Profile = () => {
 
                 <Button
                   type="submit"
-                  className="flex-1 h-11 bg-primary-500 text-white hover:opacity-90 shadow-md"
+                  className="w-full sm:flex-1 h-11 bg-primary-500 text-white hover:opacity-90 shadow-md"
                   disabled={profileLoading}
                 >
                   {profileLoading ? 'Updating...' : 'Update Profile'}
