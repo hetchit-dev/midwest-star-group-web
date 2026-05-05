@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation, useNavigate } from 'react-router';
+import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import {
   Truck,
   LayoutDashboard,
@@ -11,13 +11,16 @@ import {
   ClipboardList,
   GraduationCap,
   Users,
-} from 'lucide-react';
-import { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { getAuth, signOut } from 'firebase/auth';
-import { clearUser } from '../store/authSlice';
-import { app } from '../../firebase-config';
-import NotificationBell from './NotificationBell';
+  Download,
+  Share,
+} from "lucide-react";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { getAuth, signOut } from "firebase/auth";
+import { clearUser } from "../store/authSlice";
+import { app } from "../../firebase-config";
+import NotificationBell from "./NotificationBell";
+import { useAddToHomeScreen } from "../context/AddToHomeScreenContext";
 
 const SideBar = () => {
   const auth = getAuth(app);
@@ -26,19 +29,22 @@ const SideBar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
+  const { canInstall, isIosDevice, isStandalone, promptInstall } =
+    useAddToHomeScreen();
+  const [showIOSGuide, setShowIOSGuide] = useState(false);
   const navItems = [
-    { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/employees', label: 'Employees', icon: Users },
-    { path: '/categories', label: 'Categories', icon: FolderKanban },
-    { path: '/schedule', label: 'Schedule', icon: Calendar },
-    { path: '/logs', label: 'Logs', icon: ClipboardList },
-    { path: '/trainings', label: 'Trainings', icon: GraduationCap },
+    { path: "/", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/employees", label: "Employees", icon: Users },
+    { path: "/categories", label: "Categories", icon: FolderKanban },
+    { path: "/schedule", label: "Schedule", icon: Calendar },
+    { path: "/logs", label: "Logs", icon: ClipboardList },
+    { path: "/trainings", label: "Trainings", icon: GraduationCap },
   ];
 
   const handleLogout = async () => {
     await signOut(auth);
     dispatch(clearUser());
-    navigate('/login');
+    navigate("/login");
   };
 
   return (
@@ -74,8 +80,8 @@ const SideBar = () => {
       <div
         className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 lg:hidden ${
           mobileMenuOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none'
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
         }`}
         onClick={() => setMobileMenuOpen(false)}
       />
@@ -89,7 +95,7 @@ const SideBar = () => {
           absolute inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 ease-in-out
           bg-[var(--color-primary-700)]
           lg:relative lg:translate-x-0 
-          ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
         <div className="flex p-6 items-center gap-3 border-b border-[var(--color-primary-500)]">
@@ -113,8 +119,8 @@ const SideBar = () => {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                       isActive
-                        ? 'bg-[var(--color-primary-500)] text-white'
-                        : 'text-[var(--color-primary-300)] hover:bg-[var(--color-primary-600)] hover:text-white'
+                        ? "bg-[var(--color-primary-500)] text-white"
+                        : "text-[var(--color-primary-300)] hover:bg-[var(--color-primary-600)] hover:text-white"
                     }`}
                   >
                     <Icon className="w-5 h-5" />
@@ -146,6 +152,39 @@ const SideBar = () => {
               </div>
             </div>
           </Link>
+
+          {!isStandalone && (canInstall || isIosDevice) && (
+            <button
+              onClick={() => {
+                if (canInstall) {
+                  promptInstall();
+                } else if (isIosDevice) {
+                  setShowIOSGuide((v) => !v);
+                }
+              }}
+              className="w-full flex items-center gap-2 px-4 py-2 rounded-lg mb-2 text-[var(--color-primary-300)] hover:bg-[var(--color-primary-600)] hover:text-white transition-colors"
+            >
+              {isIosDevice ? (
+                <Share className="w-4 h-4" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span className="text-xs font-medium">Install App</span>
+            </button>
+          )}
+
+          {showIOSGuide && isIosDevice && (
+            <div className="mb-2 p-3 rounded-lg bg-[var(--color-primary-600)] text-xs text-[var(--color-primary-100)] space-y-1">
+              <p>
+                1. Tap the <strong className="text-white">Share</strong> button
+                in Safari
+              </p>
+              <p>
+                2. Tap{" "}
+                <strong className="text-white">Add to Home Screen</strong>
+              </p>
+            </div>
+          )}
 
           <button
             onClick={handleLogout}

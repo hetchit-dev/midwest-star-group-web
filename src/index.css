@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* Brand Colors */
 @theme {
@@ -41,7 +41,7 @@
 
 /* Typography */
 @theme {
-  --font-display: 'Inter', sans-serif;
+  --font-display: "Inter", sans-serif;
 }
 
 @keyframes float {
@@ -65,4 +65,19 @@
 .dots-pattern {
   background-image: radial-gradient(circle, white 2px, transparent 2px);
   background-size: 40px 40px;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
 }
