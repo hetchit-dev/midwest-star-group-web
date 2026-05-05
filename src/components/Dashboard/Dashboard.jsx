@@ -5,29 +5,18 @@ import ProgressSection from './components/ProgressSection';
 import StatusPieChart from './components/StatusPieChart';
 import EmployeeSection from './components/EmployeeSection';
 import useDashboardStats from '../../hooks/useDashboardStats';
+import PageHeader from '../../ui/PageHeader';
 
 const Dashboard = () => {
   const { stats, isLoading } = useDashboardStats();
 
   return (
-    <div className="min-h-screen bg-background px-8 py-10">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="mb-12">
-        <h1 className="text-3xl font-semibold text-primary-700 tracking-tight">
-          Dashboard
-        </h1>
-        <p className="text-muted-dark mt-2">
-          Today's Pre-Vehicle Trip Inspection Progress
-        </p>
-        <p className="text-xs sm:text-sm lg:text-base text-muted-dark">
-          {new Date().toLocaleDateString('en-US', {
-            weekday: 'long',
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })}
-        </p>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        subtitle={`Today's Pre-Vehicle Trip Inspection Progress · ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`}
+      />
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-20 text-muted-dark">

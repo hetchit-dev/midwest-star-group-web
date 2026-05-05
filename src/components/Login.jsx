@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Clock,
   Shield,
   Truck,
@@ -8,13 +9,14 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { loginUserAction } from '../store/authSlice';
 
 const Login = () => {
   const dispatch = useDispatch();
-
   const navigate = useNavigate();
+  const location = useLocation();
+  const justRegistered = location.state?.registered === true;
   // const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -149,6 +151,20 @@ const Login = () => {
             </p>
 
             <form className="space-y-5" onSubmit={handleSubmit}>
+              {justRegistered && (
+                <div className="flex gap-3 p-4 rounded-lg bg-green-50 border border-green-200">
+                  <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-green-800">
+                      Registration successful!
+                    </p>
+                    <p className="text-sm text-green-700 mt-0.5">
+                      Please contact your admin to activate your account before signing in.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {error && (
                 <div className="flex items-center gap-3 p-3 rounded-md bg-red-50 border border-danger">
                   <AlertCircle className="w-5 h-5 text-danger" />

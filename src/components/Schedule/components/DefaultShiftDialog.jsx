@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import SelectTime from '../../Dashboard/components/SelectTime';
+import { AlertCircle } from 'lucide-react';
 
 const DAYS = [
   { label: 'Sunday', value: 0 },
@@ -42,12 +43,79 @@ const formatToAMPM = (startTime, duration = 0) => {
 
 const EMPTY_SHIFTS = {};
 
+const amPmTo24h = (timeStr) => {
+  if (!timeStr || !timeStr.includes(' ')) return '09:00';
+  const [time, period] = timeStr.split(' ');
+  let [h, m] = time.split(':').map(Number);
+  if (period === 'PM' && h !== 12) h += 12;
+  if (period === 'AM' && h === 12) h = 0;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
+const parseShiftTime = (dateStr, timeStr) => {
+  if (!timeStr || !timeStr.includes(' ')) return null;
+  const [time, period] = timeStr.split(' ');
+  const [h, m] = time.split(':').map(Number);
+  let hours = h;
+  if (period === 'PM' && hours !== 12) hours += 12;
+  if (period === 'AM' && hours === 12) hours = 0;
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, mo - 1, d);
+  date.setHours(hours, m, 0, 0);
+  return date;
+};
+
+const getISODate = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   const rawShifts = useSelector(
     (state) => state.schedule.defaultShiftsByEmployee[employee?.uid],
   );
+  const updatedShifts = useSelector(
+    (state) =>
+      state.schedule.updatedShiftsByEmployee[employee?.uid] ?? EMPTY_SHIFTS,
+  );
 
   const reduxShifts = rawShifts || EMPTY_SHIFTS;
+
+  const getOngoingDays = () => {
+    const ongoing = new Set();
+    const now = new Date();
+
+    const isOngoingShift = (dateISO, startStr, endStr) => {
+      const start = parseShiftTime(dateISO, startStr);
+      let end = parseShiftTime(dateISO, endStr);
+      if (!start || !end) return false;
+      // If end <= start the shift crosses midnight — push end to next day
+      if (end <= start) end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+      return now >= start && now <= end;
+    };
+
+    const checkDay = (date) => {
+      const dateISO = getISODate(date);
+      const weekday = date.getDay();
+      const dayUpdated = updatedShifts[dateISO];
+      if (dayUpdated && dayUpdated.length > 0) {
+        if (dayUpdated.some((s) => isOngoingShift(dateISO, s.start, s.end)))
+          ongoing.add(weekday);
+      } else {
+        const defaultShift = reduxShifts[DAYS[weekday].label];
+        if (defaultShift && isOngoingShift(dateISO, defaultShift.start, defaultShift.end))
+          ongoing.add(weekday);
+      }
+    };
+
+    // Check today
+    checkDay(new Date(now));
+
+    // Check yesterday — catches overnight shifts that started yesterday and haven't ended yet
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    checkDay(yesterday);
+
+    return ongoing;
+  };
 
   const convertReduxToConfig = (shifts) => {
     const config = structuredClone(DEFAULT_CONFIG);
@@ -56,7 +124,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
       if (dayIndex !== undefined && shift) {
         config[dayIndex] = {
           enabled: true,
-          startTime: shift.start?.split(' ')[0] || '09:00',
+          startTime: amPmTo24h(shift.start),
           duration: Number(shift.duration) || 8,
         };
       }
@@ -121,6 +189,8 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
 
   if (!open) return null;
 
+  const ongoingDays = getOngoingDays();
+
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div className="bg-surface w-full max-w-[600px] max-h-[90vh] overflow-y-auto rounded-xl shadow-lg p-6 text-left">
@@ -133,6 +203,15 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
           </p>
         </div>
 
+        {ongoingDays.size > 0 && (
+          <div className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-amber-50 border border-amber-200">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-700">
+              Days with an ongoing shift cannot be modified until the shift ends.
+            </p>
+          </div>
+        )}
+
         <div className="bg-primary-50 p-4 rounded-lg mb-6 border border-primary-100">
           <p className="text-sm font-semibold text-primary-700 mb-1">
             Enabled Days
@@ -144,32 +223,41 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
           {DAYS.map(({ label, value }) => {
             const config = daysConfig[value];
             const isOpen = openItems.includes(value);
+            const isDisabled = ongoingDays.has(value);
 
             return (
               <div
                 key={value}
-                className="border border-border rounded-lg bg-white overflow-hidden"
+                className={`border rounded-lg overflow-hidden ${isDisabled ? 'border-amber-200 bg-amber-50/50' : 'border-border bg-white'}`}
               >
                 <div
-                  className="flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50"
-                  onClick={() => toggleAccordion(value)}
+                  className={`flex items-center gap-3 p-4 ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-gray-50'}`}
+                  onClick={() => !isDisabled && toggleAccordion(value)}
                 >
                   <input
                     type="checkbox"
                     checked={config.enabled}
+                    disabled={isDisabled}
                     onChange={() =>
-                      updateConfig(value, { enabled: !config.enabled })
+                      !isDisabled && updateConfig(value, { enabled: !config.enabled })
                     }
                     onClick={(e) => e.stopPropagation()}
-                    className="w-5 h-5 accent-primary-500 cursor-pointer"
+                    className="w-5 h-5 accent-primary-500 cursor-pointer disabled:cursor-not-allowed"
                   />
                   <div className="flex-1">
-                    <span
-                      className={`font-semibold ${config.enabled ? 'text-primary-700' : 'text-muted-dark'}`}
-                    >
-                      {label}
-                    </span>
-                    {config.enabled && (
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`font-semibold ${isDisabled ? 'text-amber-700' : config.enabled ? 'text-primary-700' : 'text-muted-dark'}`}
+                      >
+                        {label}
+                      </span>
+                      {isDisabled && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium border border-amber-200">
+                          Shift in progress
+                        </span>
+                      )}
+                    </div>
+                    {config.enabled && !isDisabled && (
                       <div className="text-xs text-muted-dark">
                         {formatToAMPM(config.startTime)} -{' '}
                         {formatToAMPM(config.startTime, config.duration)} (
@@ -179,7 +267,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                   </div>
                 </div>
 
-                {isOpen && (
+                {isOpen && !isDisabled && (
                   <div className="px-12 pb-5 space-y-4 border-t border-border/50 pt-4 bg-muted/5">
                     {config.enabled ? (
                       <>

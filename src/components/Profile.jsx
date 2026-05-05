@@ -20,6 +20,8 @@ import { db } from '../../firebase-config';
 import {
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   ShieldCheck,
@@ -41,6 +43,7 @@ const Profile = () => {
   const [email, setEmail] = useState(user?.email || '');
 
   const [currentPasswordProfile, setCurrentPasswordProfile] = useState('');
+  const [showCurrentPasswordProfile, setShowCurrentPasswordProfile] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
   const [profileLoading, setProfileLoading] = useState(false);
@@ -48,6 +51,9 @@ const Profile = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
@@ -302,32 +308,45 @@ const Profile = () => {
                 placeholder="Email"
               />
 
-              <Input
-                type="password"
-                className="border rounded p-2 w-full"
-                placeholder="Confirm with current password"
-                value={currentPasswordProfile}
-                onChange={(e) => setCurrentPasswordProfile(e.target.value)}
-              />
-
-              {!firebaseUser?.emailVerified && (
-                <Button
+              <div className="relative">
+                <Input
+                  type={showCurrentPasswordProfile ? 'text' : 'password'}
+                  className="border rounded p-2 w-full pr-10"
+                  placeholder="Confirm with current password"
+                  value={currentPasswordProfile}
+                  onChange={(e) => setCurrentPasswordProfile(e.target.value)}
+                />
+                <button
                   type="button"
-                  onClick={handleSendVerification}
-                  className="text-sm text-primary-600 flex gap-2 items-center"
+                  onClick={() => setShowCurrentPasswordProfile((v) => !v)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-dark hover:text-primary-700"
+                  tabIndex={-1}
                 >
-                  <Mail className="w-4 h-4" />
-                  Send Verification Email
-                </Button>
-              )}
+                  {showCurrentPasswordProfile ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
 
-              <Button
-                type="submit"
-                className="bg-primary-600 text-white px-4 py-2 rounded"
-                disabled={profileLoading}
-              >
-                {profileLoading ? 'Updating...' : 'Update Profile'}
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                {!firebaseUser?.emailVerified && (
+                  <Button
+                    type="button"
+                    onClick={handleSendVerification}
+                    variant="outline"
+                    className="w-full sm:flex-1 h-11 border-2 border-primary-500 text-primary-600 hover:bg-primary-50 flex items-center justify-center gap-2"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Send Verification Email
+                  </Button>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full sm:flex-1 h-11 bg-primary-500 text-white hover:opacity-90 shadow-md"
+                  disabled={profileLoading}
+                >
+                  {profileLoading ? 'Updating...' : 'Update Profile'}
+                </Button>
+              </div>
             </form>
             {/* Your profile form here */}
           </div>
@@ -354,29 +373,59 @@ const Profile = () => {
                 </div>
               )}
 
-              <Input
-                type="password"
-                className="border rounded p-2 w-full"
-                placeholder="Current password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  className="border rounded p-2 w-full pr-10"
+                  placeholder="Current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPassword((v) => !v)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-dark hover:text-primary-700"
+                  tabIndex={-1}
+                >
+                  {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
 
-              <Input
-                type="password"
-                className="border rounded p-2 w-full"
-                placeholder="New password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  type={showNewPassword ? 'text' : 'password'}
+                  className="border rounded p-2 w-full pr-10"
+                  placeholder="New password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-dark hover:text-primary-700"
+                  tabIndex={-1}
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
 
-              <Input
-                type="password"
-                className="border rounded p-2 w-full"
-                placeholder="Confirm new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="border rounded p-2 w-full pr-10"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-dark hover:text-primary-700"
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
 
               <Button
                 className="bg-primary-600 text-white px-4 py-2 rounded"

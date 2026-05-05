@@ -3,7 +3,7 @@ import { Calendar as BigCalendar } from 'react-big-calendar';
 import CustomToolbar from './CustomToolbar';
 import CustomEvent from './CustomEvent';
 import './calendarStyles.css';
-import { Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import DefaultShiftDialog from './DefaultShiftDialog';
 import CustomShiftDialog from './CustomShiftDialog';
 import EditShiftDialog from './EditShiftDialog';
@@ -20,6 +20,7 @@ import moment from 'moment';
 const CalendarContainer = ({
   localizer,
   selectedEmployee,
+  setSelectedEmployee,
   eventStyleGetter,
   currentDate,
   setCurrentDate,
@@ -287,29 +288,38 @@ const CalendarContainer = ({
   return (
     <div className="flex-1 min-w-0 bg-surface border border-border rounded-lg shadow-sm p-2 sm:p-6 overflow-hidden">
       {selectedEmployee ? (
-        <div className="w-full h-[500px] sm:h-[700px] flex flex-col min-w-0">
+        <div className="w-full h-[75vh] sm:h-[80vh] lg:h-[750px] flex flex-col min-w-0">
           {/* Header Section */}
-          <div className="text-sm sm:text-lg font-bold mb-2 sm:mb-4 text-[var(--color-primary-500)] text-center truncate px-2 flex justify-between items-center">
-            <div className="truncate mr-4">
-              {selectedEmployee.firstname} {selectedEmployee.lastname}'s
-              Schedule
-            </div>
-            <div className="flex gap-2 shrink-0">
-              <button
-                onClick={() => setDefaultShiftOpen(true)}
-                className="flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-500 text-white hover:bg-primary-600 text-sm transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                Default
-              </button>
+          <div className="mb-2 sm:mb-4 px-1">
+            {/* Back button — mobile only */}
+            <button
+              onClick={() => setSelectedEmployee(null)}
+              className="flex lg:hidden items-center gap-1.5 text-sm text-primary-500 mb-2 -ml-1"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Employees
+            </button>
 
-              <button
-                onClick={() => setCustomShiftOpen(true)}
-                className="flex items-center justify-center gap-2 px-3 py-2 rounded-sm bg-primary-50 text-primary-700 hover:bg-primary-100 text-sm transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                Custom
-              </button>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm sm:text-base font-bold text-primary-600 min-w-0 break-words">
+                {selectedEmployee.firstname} {selectedEmployee.lastname}'s Schedule
+              </p>
+              <div className="flex gap-2 shrink-0">
+                <button
+                  onClick={() => setDefaultShiftOpen(true)}
+                  className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-500 text-white hover:bg-primary-600 text-xs sm:text-sm transition-colors shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  Default Shift
+                </button>
+                <button
+                  onClick={() => setCustomShiftOpen(true)}
+                  className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-50 text-primary-700 hover:bg-primary-100 text-xs sm:text-sm transition-colors shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                  Custom Shift
+                </button>
+              </div>
             </div>
           </div>
 

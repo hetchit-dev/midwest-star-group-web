@@ -1,14 +1,24 @@
 import React, { useState } from 'react';
 import SelectTime from '../../Dashboard/components/SelectTime';
 import moment from 'moment';
-import DatePicker from 'react-datepicker';
+
+const getNowRounded = () => {
+  const now = new Date();
+  const totalMins = now.getHours() * 60 + now.getMinutes();
+  const roundedMins = Math.ceil(totalMins / 15) * 15;
+  const h = Math.floor(roundedMins / 60) % 24;
+  const m = roundedMins % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
+const getTodayStr = () => new Date().toISOString().split('T')[0];
 
 const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
-  const today = new Date().toISOString().split('T')[0];
-
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [startTime, setStartTime] = useState('09:00');
+  const [date, setDate] = useState(getTodayStr());
+  const [startTime, setStartTime] = useState(getNowRounded());
   const [duration, setDuration] = useState(8);
+
+  const isToday = date === getTodayStr();
 
   const calculateEndTime = () => {
     if (!startTime) return '';
@@ -21,8 +31,20 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
     return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
   };
 
+  const handleDateChange = (e) => {
+    const selected = e.target.value;
+    const today = getTodayStr();
+    if (selected < today) return;
+    setDate(selected);
+    // If switching to today and current start is in the past, snap forward
+    if (selected === today) {
+      const nowRounded = getNowRounded();
+      if (startTime < nowRounded) setStartTime(nowRounded);
+    }
+  };
+
   const handleSave = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayStr();
 
     if (!date) {
       alert('Please select a date');
@@ -31,6 +53,11 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
 
     if (date < today) {
       alert('You cannot add shifts to past dates.');
+      return;
+    }
+
+    if (date === today && startTime < getNowRounded()) {
+      alert('Start time cannot be in the past.');
       return;
     }
 
@@ -45,8 +72,8 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
     });
 
     onOpenChange(false);
-    setDate('');
-    setStartTime('09:00');
+    setDate(getTodayStr());
+    setStartTime(getNowRounded());
     setDuration(8);
   };
 
@@ -82,23 +109,22 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
             <input
               type="date"
               value={date}
-              min={today}
-              onChange={(e) => {
-                const selectedDate = e.target.value;
-                if (selectedDate < today) {
-                  setDate(today);
-                } else {
-                  setDate(selectedDate);
-                }
-              }}
+              min={getTodayStr()}
+              onChange={handleDateChange}
               className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
             />
           </div>
+
+          {/* Start Time */}
           <div className="space-y-1">
             <label className="block text-sm font-bold uppercase tracking-wide text-primary-700">
               Start Time
             </label>
-            <SelectTime value={startTime} onChange={setStartTime} />
+            <SelectTime
+              value={startTime}
+              onChange={setStartTime}
+              minTime={isToday ? getNowRounded() : undefined}
+            />
           </div>
 
           {/* Duration */}

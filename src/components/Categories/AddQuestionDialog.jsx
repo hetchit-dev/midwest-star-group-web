@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { GripVertical, X } from 'lucide-react';
 import { colors } from '../../constants/colors';
 
 const QUESTION_TYPES = [
@@ -16,6 +16,11 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
   const [sendNotification, setSendNotification] = useState(false);
   const [options, setOptions] = useState([]);
   const [currentOption, setCurrentOption] = useState('');
+  const [optionError, setOptionError] = useState('');
+  const [minSelect, setMinSelect] = useState(0);
+  const [notes, setNotes] = useState('');
+  const [draggingIndex, setDraggingIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
 
   useEffect(() => {
     if (open) {
@@ -24,19 +29,65 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
       setSendNotification(false);
       setOptions([]);
       setCurrentOption('');
+      setMinSelect(1);
+      setNotes('');
     }
   }, [open]);
 
   const handleAddOption = () => {
     const trimmed = currentOption.trim();
-    if (trimmed && !options.includes(trimmed)) {
-      setOptions([...options, trimmed]);
-      setCurrentOption('');
+    if (!trimmed) return;
+    if (options.includes(trimmed)) {
+      setOptionError(`"${trimmed}" already exists.`);
+      return;
     }
+    setOptions([...options, trimmed]);
+    setCurrentOption('');
+    setOptionError('');
   };
 
   const handleRemoveOption = (index) => {
-    setOptions(options.filter((_, i) => i !== index));
+    const updated = options.filter((_, i) => i !== index);
+    setOptions(updated);
+    if (minSelect > updated.length && updated.length > 0) {
+      setMinSelect(updated.length);
+    }
+  };
+
+  const handleDragStart = (index) => setDraggingIndex(index);
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDrop = (index) => {
+    if (draggingIndex === null || draggingIndex === index) return;
+    const reordered = [...options];
+    const [moved] = reordered.splice(draggingIndex, 1);
+    reordered.splice(index, 0, moved);
+    setOptions(reordered);
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleTypeChange = (newType) => {
+    setType(newType);
+    if (newType !== 'multi-select') {
+      setMinSelect(1);
+    }
+  };
+
+  const handleMinSelectChange = (val) => {
+    const num = Number(val);
+    if (num < 0) return setMinSelect(0);
+    if (options.length > 0 && num > options.length) return setMinSelect(options.length);
+    setMinSelect(num);
   };
 
   const handleSave = () => {
@@ -48,11 +99,17 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
       alert('Please add at least one option for select type questions');
       return;
     }
+    if (type === 'multi-select' && minSelect > options.length) {
+      alert(`Minimum selections (${minSelect}) cannot exceed total options (${options.length})`);
+      return;
+    }
     onSave({
       title: title.trim(),
       type,
       sendNotification,
       options: type === 'single-select' || type === 'multi-select' ? options : [],
+      minSelect: type === 'multi-select' ? minSelect : null,
+      notes: notes.trim() || null,
     });
   };
 
@@ -107,7 +164,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => handleTypeChange(e.target.value)}
               className="w-full rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
               style={{ border: `1px solid ${colors.slateGrayLight}`, color: colors.primary }}
             >
@@ -129,7 +186,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                     type="text"
                     placeholder="Enter an option"
                     value={currentOption}
-                    onChange={(e) => setCurrentOption(e.target.value)}
+                    onChange={(e) => { setCurrentOption(e.target.value); setOptionError(''); }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -137,7 +194,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                       }
                     }}
                     className="flex-1 rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
-                    style={{ border: `1px solid ${colors.slateGrayLight}` }}
+                    style={{ border: `1px solid ${optionError ? colors.error : colors.slateGrayLight}` }}
                   />
                   <button
                     onClick={handleAddOption}
@@ -147,18 +204,36 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
                     Add
                   </button>
                 </div>
+                {optionError && (
+                  <p className="text-xs mt-1" style={{ color: colors.error }}>{optionError}</p>
+                )}
                 {options.length > 0 && (
-                  <div className="p-3 rounded-lg space-y-2" style={{ backgroundColor: colors.offWhite }}>
+                  <div className="p-3 rounded-lg space-y-1.5" style={{ backgroundColor: colors.offWhite }}>
                     {options.map((option, index) => (
                       <div
                         key={index}
-                        className="flex items-center justify-between p-2 rounded"
-                        style={{ backgroundColor: colors.white }}
+                        draggable
+                        onDragStart={() => handleDragStart(index)}
+                        onDragOver={(e) => handleDragOver(e, index)}
+                        onDrop={() => handleDrop(index)}
+                        onDragEnd={handleDragEnd}
+                        className="flex items-center gap-2 p-2 rounded transition-colors"
+                        style={{
+                          backgroundColor: dragOverIndex === index && draggingIndex !== index
+                            ? colors.tealBackground
+                            : colors.white,
+                          border: dragOverIndex === index && draggingIndex !== index
+                            ? `1px dashed ${colors.lightPrimary}`
+                            : '1px solid transparent',
+                          opacity: draggingIndex === index ? 0.4 : 1,
+                          cursor: 'grab',
+                        }}
                       >
-                        <span className="text-sm" style={{ color: colors.primary }}>{option}</span>
+                        <GripVertical className="w-4 h-4 shrink-0" style={{ color: colors.slateGrayLight }} />
+                        <span className="text-sm flex-1" style={{ color: colors.primary }}>{option}</span>
                         <button
                           onClick={() => handleRemoveOption(index)}
-                          className="p-1 rounded hover:bg-red-50"
+                          className="p-1 rounded hover:bg-red-50 shrink-0"
                           style={{ color: colors.error }}
                         >
                           <X className="w-4 h-4" />
@@ -170,6 +245,49 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
               </div>
             </div>
           )}
+
+          {/* Minimum Selections — multi-select only */}
+          {type === 'multi-select' && (
+            <div>
+              <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+                Minimum Selections Required
+              </label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  min={0}
+                  max={options.length || 1}
+                  value={minSelect}
+                  onChange={(e) => handleMinSelectChange(e.target.value)}
+                  className="w-24 rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500"
+                  style={{ border: `1px solid ${colors.slateGrayLight}` }}
+                />
+                <span className="text-sm" style={{ color: colors.slateGrayMedium }}>
+                  out of {options.length || '—'} option{options.length !== 1 ? 's' : ''}
+                </span>
+              </div>
+              {options.length > 0 && minSelect > options.length && (
+                <p className="text-xs mt-1" style={{ color: colors.error }}>
+                  Cannot exceed total number of options ({options.length})
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Notes */}
+          <div>
+            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+              Additional Notes
+            </label>
+            <textarea
+              placeholder="Optional notes or instructions for this question..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              className="w-full rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 resize-none"
+              style={{ border: `1px solid ${colors.slateGrayLight}` }}
+            />
+          </div>
 
           {/* Notification */}
           <div className="flex items-center gap-2">

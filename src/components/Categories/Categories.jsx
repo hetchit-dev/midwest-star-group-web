@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import {
+  ArrowLeft,
   Plus,
   Edit,
+  Trash2,
   FileText,
   Hash,
   CheckSquare,
@@ -20,6 +22,7 @@ import { DeleteQuestionDialog } from './DeleteQuestionDialog';
 import { AddQuestionDialog } from './AddQuestionDialog';
 import { EditQuestionDialog } from './EditQuestionDialog';
 import useFirebase from '../../hooks/useFirebase';
+import PageHeader from '../../ui/PageHeader';
 
 // Maps Firebase questionType (int) <-> internal type string
 const TYPE_INT_TO_STRING = {
@@ -77,7 +80,9 @@ function normalizeQuestion(doc) {
     questionType: doc.questionType,
     options: Array.isArray(doc.options) ? doc.options : [],
     sendNotification: doc.sendNotification ?? false,
-    priority: doc.priority ?? '0',
+    priority: Number(doc.priority ?? 0),
+    minSelect: doc.minSelect ?? null,
+    notes: doc.notes ?? null,
   };
 }
 
@@ -139,7 +144,7 @@ const Categories = () => {
       );
       const normalized = raw
         .map(normalizeQuestion)
-        .sort((a, b) => Number(a.priority) - Number(b.priority));
+        .sort((a, b) => a.priority - b.priority);
       setQuestions(normalized);
       // Update count cache
       setQuestionCounts((prev) => ({ ...prev, [selectedCategory.id]: normalized.length }));
@@ -206,7 +211,7 @@ const Categories = () => {
     if (!selectedCategory) return;
     setMutationLoading(true);
 
-    const newPriority = String(questions.length + 1);
+    const newPriority = questions.length + 1;
     const doc = {
       categoryId: selectedCategory.id,
       title: data.title,
@@ -214,6 +219,8 @@ const Categories = () => {
       options: data.options.length > 0 ? data.options : null,
       sendNotification: data.sendNotification,
       priority: newPriority,
+      minSelect: data.minSelect ?? null,
+      notes: data.notes ?? null,
     };
 
     const id = await addDataInCollection(collections.questions, doc);
@@ -238,6 +245,8 @@ const Categories = () => {
       questionType: toTypeInt(data.type),
       options: data.options.length > 0 ? data.options : null,
       sendNotification: data.sendNotification,
+      minSelect: data.minSelect ?? null,
+      notes: data.notes ?? null,
     };
 
     const success = await updateDataInCollection(collections.questions, selectedQuestion.id, update);
@@ -295,7 +304,7 @@ const Categories = () => {
     reordered.splice(dropIndex, 0, moved);
 
     // Assign new sequential priorities
-    const withNewPriorities = reordered.map((q, i) => ({ ...q, priority: String(i + 1) }));
+    const withNewPriorities = reordered.map((q, i) => ({ ...q, priority: i + 1 }));
     setQuestions(withNewPriorities);
 
     // Persist new priorities to Firebase in parallel
@@ -312,23 +321,19 @@ const Categories = () => {
   };
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 w-full">
+    <div className="w-full">
       {/* Header */}
-      <div className="mb-4 sm:mb-6 lg:mb-8">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold mb-2" style={{ color: colors.primary }}>
-          Inspection Categories
-        </h1>
-        <p className="text-xs sm:text-sm lg:text-base" style={{ color: colors.slateGrayMedium }}>
-          Manage inspection categories and questions
-        </p>
-      </div>
+      <PageHeader
+        title="Inspection Categories"
+        subtitle="Manage inspection categories and questions"
+      />
 
       <UpdateBanner />
 
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-        {/* Categories List */}
+      <div className="flex flex-col xl:flex-row gap-4 sm:gap-6">
+        {/* Categories List — hidden on mobile once a category is selected */}
         <div
-          className="w-full lg:w-80 flex-shrink-0 rounded-xl border"
+          className={`w-full xl:w-80 shrink-0 rounded-xl border ${selectedCategory ? 'hidden xl:block' : 'block'}`}
           style={{ borderColor: colors.slateGrayLight, backgroundColor: colors.white }}
         >
           <div
@@ -413,14 +418,25 @@ const Categories = () => {
           </div>
         </div>
 
-        {/* Questions Panel */}
+        {/* Questions Panel — hidden on mobile until a category is selected */}
         <div
-          className="flex-1 min-w-0 rounded-xl border"
+          className={`flex-1 min-w-0 rounded-xl border ${!selectedCategory ? 'hidden xl:block' : 'block'}`}
           style={{ borderColor: colors.slateGrayLight, backgroundColor: colors.white }}
         >
           <div className="px-6 pt-5 pb-4 border-b" style={{ borderColor: colors.slateGrayLight }}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3">
               <div>
+                {/* Back button — mobile only */}
+                {selectedCategory && (
+                  <button
+                    onClick={() => setSelectedCategory(null)}
+                    className="flex xl:hidden items-center gap-1.5 text-sm mb-3 -ml-1"
+                    style={{ color: colors.secondary }}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Categories
+                  </button>
+                )}
                 <h2 className="text-base sm:text-lg font-semibold mb-1" style={{ color: colors.primary }}>
                   {selectedCategory ? selectedCategory.title : 'Select a Category'}
                 </h2>
@@ -449,21 +465,31 @@ const Categories = () => {
                 )}
               </div>
               {selectedCategory && (
-                <div className="flex gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full xl:w-auto">
+                  {/* Icon-only secondary actions */}
                   <button
                     onClick={() => setEditCategoryOpen(true)}
-                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm border hover:bg-gray-50 flex-1 sm:flex-none justify-center"
+                    title="Edit category"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors hover:bg-gray-50 shrink-0"
                     style={{ borderColor: colors.slateGrayLight, color: colors.slateGrayDark }}
                   >
                     <Edit className="w-4 h-4" />
-                    Edit
                   </button>
                   <button
+                    onClick={() => setDeleteCategoryOpen(true)}
+                    title="Delete category"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors hover:bg-red-50 shrink-0"
+                    style={{ borderColor: colors.errorLight, color: colors.error }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  {/* Primary action — full width on mobile, auto on desktop */}
+                  <button
                     onClick={() => setAddQuestionOpen(true)}
-                    className="flex items-center gap-1 px-3 py-2 rounded-md text-sm text-white hover:opacity-90 flex-1 sm:flex-none justify-center"
+                    className="flex items-center justify-center gap-2 h-9 px-4 rounded-lg text-sm font-medium text-white hover:opacity-90 transition-opacity flex-1 xl:flex-none"
                     style={{ backgroundColor: colors.secondary }}
                   >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="w-4 h-4 shrink-0" />
                     Add Question
                   </button>
                 </div>
@@ -477,7 +503,7 @@ const Categories = () => {
                 className="flex items-center justify-center rounded-lg"
                 style={{ height: 'calc(100vh - 350px)', backgroundColor: colors.offWhite }}
               >
-                <p style={{ color: colors.slateGrayMedium }}>
+                <p className="text-center" style={{ color: colors.slateGrayMedium }}>
                   Please select a category to view questions
                 </p>
               </div>
@@ -505,7 +531,7 @@ const Categories = () => {
                       cursor: 'grab',
                     }}
                   >
-                    <GripVertical className="w-5 h-5 flex-shrink-0" style={{ color: colors.slateGrayMedium }} />
+                    <GripVertical className="w-5 h-5 shrink-0" style={{ color: colors.slateGrayMedium }} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span
@@ -540,7 +566,7 @@ const Categories = () => {
                         setEditQuestionOpen(true);
                       }}
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="px-3 py-1.5 rounded-md text-sm border hover:bg-teal-50 flex items-center flex-shrink-0"
+                      className="px-3 py-1.5 rounded-md text-sm border hover:bg-teal-50 flex items-center shrink-0"
                       style={{ borderColor: colors.slateGrayLight, color: colors.secondary, cursor: 'pointer' }}
                     >
                       <Edit className="w-4 h-4" />

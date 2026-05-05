@@ -1,6 +1,13 @@
+const normalizeTime = (timeStr) => {
+  if (!timeStr) return '';
+  const parts = timeStr.trim().split(' ');
+  if (parts.length === 2) return `${parts[0]} ${parts[1].toUpperCase()}`;
+  return timeStr;
+};
+
 const CustomEvent = ({ event }) => {
-  const start = event.shift.start;
-  const end = event.shift.end;
+  const start = normalizeTime(event.shift.start);
+  const end = normalizeTime(event.shift.end);
   let label = 'Default';
   if (event.type === 'modified') label = 'Modified';
   if (event.type === 'custom') label = 'Custom';
