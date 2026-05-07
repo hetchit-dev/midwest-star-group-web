@@ -29,7 +29,7 @@ const SideBar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
-  const { canInstall, isIosDevice, isStandalone, promptInstall } =
+  const { canInstall, isIosDevice, isStandalone, isMobile, promptInstall } =
     useAddToHomeScreen();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const navItems = [
@@ -153,7 +153,7 @@ const SideBar = () => {
             </div>
           </Link>
 
-          {!isStandalone && (canInstall || isIosDevice) && (
+          {!isStandalone && isMobile && (canInstall || isIosDevice) && (
             <button
               onClick={() => {
                 if (canInstall) {

@@ -1,11 +1,20 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
 
 const AddToHomeScreenContext = createContext(null);
 
 const isIOS = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
+const isMobileDevice = () =>
+  /android|iphone|ipad|ipod|mobile/i.test(window.navigator.userAgent);
+
 const isInStandaloneMode = () =>
-  window.matchMedia('(display-mode: standalone)').matches ||
+  window.matchMedia("(display-mode: standalone)").matches ||
   window.navigator.standalone === true;
 
 export const AddToHomeScreenProvider = ({ children }) => {
@@ -22,8 +31,8 @@ export const AddToHomeScreenProvider = ({ children }) => {
       setDeferredPrompt(e);
     };
 
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
   const promptInstall = useCallback(async () => {
@@ -31,14 +40,20 @@ export const AddToHomeScreenProvider = ({ children }) => {
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     setDeferredPrompt(null);
-    return outcome === 'accepted';
+    return outcome === "accepted";
   }, [deferredPrompt]);
 
   const canInstall = !!deferredPrompt;
 
   return (
     <AddToHomeScreenContext.Provider
-      value={{ canInstall, isIosDevice, isStandalone, promptInstall }}
+      value={{
+        canInstall,
+        isIosDevice,
+        isStandalone,
+        isMobile: isMobileDevice(),
+        promptInstall,
+      }}
     >
       {children}
     </AddToHomeScreenContext.Provider>
@@ -48,7 +63,9 @@ export const AddToHomeScreenProvider = ({ children }) => {
 export const useAddToHomeScreen = () => {
   const ctx = useContext(AddToHomeScreenContext);
   if (!ctx) {
-    throw new Error('useAddToHomeScreen must be used within AddToHomeScreenProvider');
+    throw new Error(
+      "useAddToHomeScreen must be used within AddToHomeScreenProvider",
+    );
   }
   return ctx;
 };

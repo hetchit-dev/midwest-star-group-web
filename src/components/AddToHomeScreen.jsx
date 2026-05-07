@@ -28,11 +28,13 @@ const AddToHomeScreen = () => {
     sessionStorage.setItem("ath-dismissed", "true");
   }, []);
 
-  if (!showBanner || dismissed || isStandalone) return null;
+  const isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+
+  if (!showBanner || dismissed || isStandalone || !isMobile) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[9999] p-4 animate-slide-up">
-      <div className="max-w-md mx-auto bg-base-100 rounded-2xl shadow-2xl border border-base-300 overflow-hidden">
+      <div className="max-w-md mx-auto bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
         {/* Header */}
         <div className="flex items-center gap-3 p-4 pb-2">
           <img
