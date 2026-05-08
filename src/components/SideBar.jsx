@@ -193,6 +193,24 @@ const SideBar = () => {
             <LogOut className="w-4 h-4" />
             <span className="text-sm font-medium">Logout</span>
           </button>
+
+          <div className="flex justify-center gap-2 mt-3 text-[10px] text-[var(--color-primary-300)]">
+            <Link
+              to="/privacy-policy"
+              onClick={() => setMobileMenuOpen(false)}
+              className="hover:text-white hover:underline"
+            >
+              Privacy Policy
+            </Link>
+            <span>·</span>
+            <Link
+              to="/terms-of-service"
+              onClick={() => setMobileMenuOpen(false)}
+              className="hover:text-white hover:underline"
+            >
+              Terms of Service
+            </Link>
+          </div>
         </div>
       </aside>
 

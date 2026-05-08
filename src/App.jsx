@@ -19,6 +19,8 @@ import UserLogDetail from "./components/UserLogs/UserLogDetail";
 import Trainings from "./components/Trainings/Trainings";
 import Employees from "./components/Employees/Employees";
 import EmployeeDetail from "./components/Employees/EmployeeDetail";
+import PrivacyPolicy from "./components/PrivacyPolicy";
+import TermsOfService from "./components/TermsOfService";
 import AddToHomeScreen from "./components/AddToHomeScreen";
 import { AddToHomeScreenProvider } from "./context/AddToHomeScreenContext";
 
@@ -56,6 +58,8 @@ function App() {
             element={!user ? <Register /> : <Navigate to="/" replace />}
           />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
           {/* PROTECTED ROUTES: Redirect to /login if not authenticated */}
           <Route
             path="/"
