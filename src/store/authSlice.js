@@ -1,12 +1,12 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import {
   getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-} from 'firebase/auth';
-import { app } from '../../firebase-config';
+} from "firebase/auth";
+import { app } from "../../firebase-config";
 import {
   addDoc,
   collection,
@@ -14,26 +14,31 @@ import {
   getFirestore,
   query,
   where,
-} from 'firebase/firestore';
+} from "firebase/firestore";
 
 const auth = getAuth(app);
 const db = getFirestore(app);
 
 let _isRegistering = false;
+let _isDeleting = false;
+
+export const setDeletingFlag = (value) => {
+  _isDeleting = value;
+};
 
 export const listenToAuthChanges = () => (dispatch) => {
   onAuthStateChanged(auth, async (firebaseUser) => {
-    if (_isRegistering) return;
+    if (_isRegistering || _isDeleting) return;
     if (firebaseUser) {
       try {
         const q = query(
-          collection(db, 'users'),
-          where('uid', '==', firebaseUser.uid),
+          collection(db, "users"),
+          where("uid", "==", firebaseUser.uid),
         );
         const snapshot = await getDocs(q);
         if (!snapshot.empty) {
           const userData = snapshot.docs[0].data();
-          if (userData.role !== 'admin') {
+          if (userData.role !== "admin") {
             await signOut(auth);
             dispatch(clearUser());
             return;
@@ -62,7 +67,7 @@ export const listenToAuthChanges = () => (dispatch) => {
 };
 // Thunk for Login
 export const loginUserAction = createAsyncThunk(
-  'auth/login',
+  "auth/login",
   async ({ email, password }, { rejectWithValue }) => {
     try {
       const userCredential = await signInWithEmailAndPassword(
@@ -73,18 +78,18 @@ export const loginUserAction = createAsyncThunk(
       const user = userCredential.user;
 
       // Fetch role from Firestore
-      const q = query(collection(db, 'users'), where('uid', '==', user.uid));
+      const q = query(collection(db, "users"), where("uid", "==", user.uid));
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) {
         await signOut(auth);
-        return rejectWithValue('User record not found.');
+        return rejectWithValue("User record not found.");
       }
       const userData = querySnapshot.docs[0].data();
       // Restrict non-admin users
-      if (userData.role !== 'admin') {
+      if (userData.role !== "admin") {
         await signOut(auth);
         return rejectWithValue(
-          'You are not authorized to access the admin portal.',
+          "You are not authorized to access the admin portal.",
         );
       }
       return {
@@ -95,14 +100,14 @@ export const loginUserAction = createAsyncThunk(
         lastName: userData.lastname,
       };
     } catch {
-      return rejectWithValue('Invalid email or password.');
+      return rejectWithValue("Invalid email or password.");
     }
   },
 );
 
 // Thunk for Registration
 export const registerUserAction = createAsyncThunk(
-  'auth/register',
+  "auth/register",
   async ({ email, password, firstName, lastName }, { rejectWithValue }) => {
     _isRegistering = true;
     try {
@@ -115,12 +120,12 @@ export const registerUserAction = createAsyncThunk(
       const userEmail = userCredential.user.email;
 
       // Save to Firestore while still authenticated
-      await addDoc(collection(db, 'users'), {
+      await addDoc(collection(db, "users"), {
         uid,
         firstname: firstName,
         lastname: lastName,
         email: userEmail,
-        role: 'user',
+        role: "user",
         createdAt: new Date(),
       });
 
@@ -136,7 +141,7 @@ export const registerUserAction = createAsyncThunk(
 );
 
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState: { user: null, loading: true, error: null },
   reducers: {
     setUser: (state, action) => {

@@ -21,6 +21,7 @@ import Employees from "./components/Employees/Employees";
 import EmployeeDetail from "./components/Employees/EmployeeDetail";
 import PrivacyPolicy from "./components/PrivacyPolicy";
 import TermsOfService from "./components/TermsOfService";
+import DeleteAccount from "./components/DeleteAccount";
 import AddToHomeScreen from "./components/AddToHomeScreen";
 import { AddToHomeScreenProvider } from "./context/AddToHomeScreenContext";
 
@@ -60,6 +61,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
+          <Route path="/delete-account" element={<DeleteAccount />} />
           {/* PROTECTED ROUTES: Redirect to /login if not authenticated */}
           <Route
             path="/"

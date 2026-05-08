@@ -6,11 +6,11 @@ import {
   Shield,
   Truck,
   Users,
-} from 'lucide-react';
-import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { Link, useLocation, useNavigate } from 'react-router';
-import { loginUserAction } from '../store/authSlice';
+} from "lucide-react";
+import React, { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useLocation, useNavigate } from "react-router";
+import { loginUserAction } from "../store/authSlice";
 
 const Login = () => {
   const dispatch = useDispatch();
@@ -18,8 +18,8 @@ const Login = () => {
   const location = useLocation();
   const justRegistered = location.state?.registered === true;
   // const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { error } = useSelector((state) => state.auth);
 
@@ -35,7 +35,7 @@ const Login = () => {
     const result = await dispatch(loginUserAction({ email, password }));
 
     if (loginUserAction.fulfilled.match(result)) {
-      navigate('/');
+      navigate("/");
     }
 
     setLoading(false);
@@ -49,8 +49,8 @@ const Login = () => {
           className="absolute inset-0 opacity-10"
           style={{
             backgroundImage:
-              'linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)',
-            backgroundSize: '50px 50px',
+              "linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)",
+            backgroundSize: "50px 50px",
           }}
         ></div>
 
@@ -159,7 +159,8 @@ const Login = () => {
                       Registration successful!
                     </p>
                     <p className="text-sm text-green-700 mt-0.5">
-                      Please contact your admin to activate your account before signing in.
+                      Please contact your admin to activate your account before
+                      signing in.
                     </p>
                   </div>
                 </div>
@@ -251,6 +252,31 @@ const Login = () => {
                   Create New Account
                 </button>
               </Link>
+
+              <Link to="/delete-account">
+                <button
+                  type="button"
+                  className="w-full h-12 border border-red-500 text-red-500 rounded-md hover:bg-red-50 mt-2"
+                >
+                  Delete Account
+                </button>
+              </Link>
+
+              <div className="flex justify-center gap-3 pt-2 text-xs text-muted-dark">
+                <Link
+                  to="/privacy-policy"
+                  className="hover:text-primary-500 hover:underline"
+                >
+                  Privacy Policy
+                </Link>
+                <span>·</span>
+                <Link
+                  to="/terms-of-service"
+                  className="hover:text-primary-500 hover:underline"
+                >
+                  Terms of Service
+                </Link>
+              </div>
             </form>
           </div>
         </div>
