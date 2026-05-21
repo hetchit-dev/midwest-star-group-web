@@ -1,21 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar as BigCalendar } from 'react-big-calendar';
-import CustomToolbar from './CustomToolbar';
-import CustomEvent from './CustomEvent';
-import './calendarStyles.css';
-import { ArrowLeft, Plus } from 'lucide-react';
-import DefaultShiftDialog from './DefaultShiftDialog';
-import CustomShiftDialog from './CustomShiftDialog';
-import EditShiftDialog from './EditShiftDialog';
-import useEmployeeSchedule from '../../../hooks/useEmployeeSchedule';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useEffect, useMemo, useState } from "react";
+import { Calendar as BigCalendar } from "react-big-calendar";
+import CustomToolbar from "./CustomToolbar";
+import CustomEvent from "./CustomEvent";
+import "./calendarStyles.css";
+import { ArrowLeft, Plus } from "lucide-react";
+import DefaultShiftDialog from "./DefaultShiftDialog";
+import CustomShiftDialog from "./CustomShiftDialog";
+import EditShiftDialog from "./EditShiftDialog";
+import useEmployeeSchedule from "../../../hooks/useEmployeeSchedule";
+import { useDispatch, useSelector } from "react-redux";
 import {
   setDefaultShifts,
   setEvents,
   setUpdatedShifts,
-} from '../../../store/scheduleSlice';
-import { buildScheduleEvents } from '../helper/buildScheduleEvents';
-import moment from 'moment';
+} from "../../../store/scheduleSlice";
+import { buildScheduleEvents } from "../helper/buildScheduleEvents";
+import moment from "moment";
 
 const CalendarContainer = ({
   localizer,
@@ -24,6 +24,8 @@ const CalendarContainer = ({
   eventStyleGetter,
   currentDate,
   setCurrentDate,
+  hideBackButton = false,
+  isReadOnly = false,
 }) => {
   const [defaultShiftOpen, setDefaultShiftOpen] = useState(false);
   const [customShiftOpen, setCustomShiftOpen] = useState(false);
@@ -31,6 +33,7 @@ const CalendarContainer = ({
   const [selectedShift, setSelectedShift] = useState(null);
 
   const dispatch = useDispatch();
+  const authUser = useSelector((state) => state.auth.user);
   const {
     fetchEmployeeSchedule,
     addUpdateDefaultSchedule,
@@ -67,7 +70,7 @@ const CalendarContainer = ({
       const month = viewMoment.month();
       const year = viewMoment.year();
 
-      const isPastMonth = viewMoment.isBefore(moment(), 'month');
+      const isPastMonth = viewMoment.isBefore(moment(), "month");
 
       if (isPastMonth) {
         const response = await fetchEmployeePastSchedule(
@@ -79,14 +82,14 @@ const CalendarContainer = ({
         const mappedPastEvents = response.map((snap) => ({
           title:
             snap.shiftDetails.name ||
-            (snap.source === 'default' ? 'DefaultShift' : 'Modified Shift'),
+            (snap.source === "default" ? "DefaultShift" : "Modified Shift"),
           start: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.start, 'hh:mm A').format('HH:mm')}`,
+            `${snap.date}T${moment(snap.shiftDetails.start, "hh:mm A").format("HH:mm")}`,
           ).toISOString(),
           end: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.end, 'hh:mm A').format('HH:mm')}`,
+            `${snap.date}T${moment(snap.shiftDetails.end, "hh:mm A").format("HH:mm")}`,
           ).toISOString(),
-          type: 'past',
+          type: "past",
           shift: snap.shiftDetails,
           employee: selectedEmployee,
         }));
@@ -166,7 +169,8 @@ const CalendarContainer = ({
   };
 
   const handleEventClick = (event) => {
-    const isPast = moment(event.start).isBefore(moment(), 'day');
+    if (isReadOnly) return;
+    const isPast = moment(event.start).isBefore(moment(), "day");
     if (isPast) return;
 
     setSelectedShift(event);
@@ -175,12 +179,12 @@ const CalendarContainer = ({
 
   const handleSaveEditShift = async (updatedDetails) => {
     if (!selectedEmployee?.uid || !selectedShift) return;
-    const dateKey = moment(selectedShift.start).format('YYYY-MM-DD');
+    const dateKey = moment(selectedShift.start).format("YYYY-MM-DD");
     const newShiftData = {
       start: updatedDetails.formattedStart,
       end: updatedDetails.formattedEnd,
       duration: updatedDetails.duration,
-      name: selectedShift.type === 'custom' ? 'Custom Shift' : 'Modified Shift',
+      name: selectedShift.type === "custom" ? "Custom Shift" : "Modified Shift",
     };
     const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
     newUpdatedShifts[dateKey] = [newShiftData];
@@ -211,10 +215,10 @@ const CalendarContainer = ({
   const handleDeleteShift = async (shiftToDelete) => {
     if (!selectedEmployee?.uid) return;
 
-    const dateKey = moment(shiftToDelete.start).format('YYYY-MM-DD');
+    const dateKey = moment(shiftToDelete.start).format("YYYY-MM-DD");
     const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
 
-    if (shiftToDelete.type === 'modified' || shiftToDelete.type === 'custom') {
+    if (shiftToDelete.type === "modified" || shiftToDelete.type === "custom") {
       delete newUpdatedShifts[dateKey];
     } else {
       newUpdatedShifts[dateKey] = [];
@@ -253,8 +257,8 @@ const CalendarContainer = ({
       start: startTime,
       end: endTime,
       duration: duration,
-      name: 'Custom Shift',
-      type: 'custom',
+      name: "Custom Shift",
+      type: "custom",
     };
 
     const currentUpdatedShifts = { ...allUpdatedShifts[selectedEmployee?.uid] };
@@ -292,34 +296,40 @@ const CalendarContainer = ({
           {/* Header Section */}
           <div className="mb-2 sm:mb-4 px-1">
             {/* Back button — mobile only */}
-            <button
-              onClick={() => setSelectedEmployee(null)}
-              className="flex lg:hidden items-center gap-1.5 text-sm text-primary-500 mb-2 -ml-1"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Employees
-            </button>
+            {!hideBackButton && (
+              <button
+                onClick={() => setSelectedEmployee(null)}
+                className="flex lg:hidden items-center gap-1.5 text-sm text-primary-500 mb-2 -ml-1"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Employees
+              </button>
+            )}
 
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm sm:text-base font-bold text-primary-600 min-w-0 break-words">
-                {selectedEmployee.firstname} {selectedEmployee.lastname}'s Schedule
+                {authUser && selectedEmployee?.uid === authUser.uid
+                  ? "Your Schedule"
+                  : `${selectedEmployee.firstname} ${selectedEmployee.lastname}'s Schedule`}
               </p>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => setDefaultShiftOpen(true)}
-                  className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-500 text-white hover:bg-primary-600 text-xs sm:text-sm transition-colors shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
-                  Default Shift
-                </button>
-                <button
-                  onClick={() => setCustomShiftOpen(true)}
-                  className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-50 text-primary-700 hover:bg-primary-100 text-xs sm:text-sm transition-colors shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
-                  Custom Shift
-                </button>
-              </div>
+              {!isReadOnly && (
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    onClick={() => setDefaultShiftOpen(true)}
+                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-500 text-white hover:bg-primary-600 text-xs sm:text-sm transition-colors shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    Default Shift
+                  </button>
+                  <button
+                    onClick={() => setCustomShiftOpen(true)}
+                    className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-50 text-primary-700 hover:bg-primary-100 text-xs sm:text-sm transition-colors shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    Custom Shift
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -333,7 +343,7 @@ const CalendarContainer = ({
               startAccessor="start"
               endAccessor="end"
               eventPropGetter={eventStyleGetter}
-              views={['month']}
+              views={["month"]}
               defaultView="month"
               className="w-full h-full"
               onSelectEvent={handleEventClick}
@@ -364,7 +374,7 @@ const CalendarContainer = ({
             key={
               selectedShift
                 ? `${selectedShift.start}-${selectedShift.type}`
-                : 'edit-dialog'
+                : "edit-dialog"
             }
             open={editShiftOpen}
             onOpenChange={setEditShiftOpen}

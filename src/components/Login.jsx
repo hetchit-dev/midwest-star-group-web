@@ -63,7 +63,7 @@ const Login = () => {
             </div>
 
             <div>
-              <h1 className="text-4xl font-bold">Midwest Star Group Admin</h1>
+              <h1 className="text-4xl font-bold">Midwest Star Group</h1>
               <p className="text-lg text-primary-100">
                 Fleet Management System
               </p>
@@ -115,9 +115,9 @@ const Login = () => {
               </div>
 
               <div>
-                <h3 className="font-semibold text-lg">Team Management</h3>
+                <h3 className="font-semibold text-lg">For Everyone</h3>
                 <p className="text-primary-100">
-                  Manage your workforce efficiently
+                  Manage tasks, view schedules, and track your earnings
                 </p>
               </div>
             </div>
@@ -134,7 +134,9 @@ const Login = () => {
             </div>
 
             <div>
-              <h1 className="text-2xl font-semibold text-primary-700">Admin</h1>
+              <h1 className="text-2xl font-semibold text-primary-700">
+                Portal
+              </h1>
               <p className="text-sm text-muted-dark">Fleet Management System</p>
             </div>
           </div>
@@ -146,9 +148,7 @@ const Login = () => {
               Welcome Back
             </h2>
 
-            <p className="text-muted-dark mb-6">
-              Sign in to access your admin dashboard
-            </p>
+            <p className="text-muted-dark mb-6">Sign in to your dashboard</p>
 
             <form className="space-y-5" onSubmit={handleSubmit}>
               {justRegistered && (
@@ -241,7 +241,7 @@ const Login = () => {
               {/* REGISTER */}
 
               <div className="text-center text-sm text-muted-dark">
-                New to Admin Portal?
+                Don&apos;t have an account?
               </div>
 
               <Link to="/register">

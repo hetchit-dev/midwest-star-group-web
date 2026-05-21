@@ -24,6 +24,12 @@ import TermsOfService from "./components/TermsOfService";
 import DeleteAccount from "./components/DeleteAccount";
 import AddToHomeScreen from "./components/AddToHomeScreen";
 import { AddToHomeScreenProvider } from "./context/AddToHomeScreenContext";
+// Employee components
+import EmployeeDashboard from "./components/Employee/EmployeeDashboard";
+import EmployeeLogs from "./components/Employee/EmployeeLogs";
+import EmployeeWallet from "./components/Employee/EmployeeWallet";
+import EmployeeSchedule from "./components/Employee/EmployeeSchedule";
+import EmployeeFillLogs from "./components/Employee/EmployeeFillLogs";
 
 function App() {
   const dispatch = useDispatch();
@@ -67,15 +73,36 @@ function App() {
             path="/"
             element={user ? <Body /> : <Navigate to="/login" replace />}
           >
-            <Route index element={<Dashboard />} />
-            <Route path="schedule" element={<Schedule />} />
-            <Route path="categories" element={<Categories />} />
+            {/* Admin Routes */}
+            {user?.role === "admin" && (
+              <>
+                <Route index element={<Dashboard />} />
+                <Route path="schedule" element={<Schedule />} />
+                <Route path="categories" element={<Categories />} />
+                <Route path="logs" element={<UserLogsSummary />} />
+                <Route path="logs/:logId" element={<UserLogDetail />} />
+                <Route path="trainings" element={<Trainings />} />
+                <Route path="employees" element={<Employees />} />
+                <Route
+                  path="employees/:employeeId"
+                  element={<EmployeeDetail />}
+                />
+              </>
+            )}
+
+            {/* Employee Routes */}
+            {user?.role === "user" && (
+              <>
+                <Route index element={<EmployeeDashboard />} />
+                <Route path="logs" element={<EmployeeLogs />} />
+                <Route path="wallet" element={<EmployeeWallet />} />
+                <Route path="schedule" element={<EmployeeSchedule />} />
+                <Route path="fill-logs" element={<EmployeeFillLogs />} />
+              </>
+            )}
+
+            {/* Common Routes */}
             <Route path="profile" element={<Profile />} />
-            <Route path="logs" element={<UserLogsSummary />} />
-            <Route path="logs/:logId" element={<UserLogDetail />} />
-            <Route path="trainings" element={<Trainings />} />
-            <Route path="employees" element={<Employees />} />
-            <Route path="employees/:employeeId" element={<EmployeeDetail />} />
           </Route>
         </Routes>
         <AddToHomeScreen />

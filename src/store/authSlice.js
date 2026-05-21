@@ -38,7 +38,8 @@ export const listenToAuthChanges = () => (dispatch) => {
         const snapshot = await getDocs(q);
         if (!snapshot.empty) {
           const userData = snapshot.docs[0].data();
-          if (userData.role !== "admin") {
+          // Allow both admin and user roles
+          if (userData.role !== "admin" && userData.role !== "user") {
             await signOut(auth);
             dispatch(clearUser());
             return;
@@ -85,12 +86,10 @@ export const loginUserAction = createAsyncThunk(
         return rejectWithValue("User record not found.");
       }
       const userData = querySnapshot.docs[0].data();
-      // Restrict non-admin users
-      if (userData.role !== "admin") {
+      // Allow both admin and user roles
+      if (userData.role !== "admin" && userData.role !== "user") {
         await signOut(auth);
-        return rejectWithValue(
-          "You are not authorized to access the admin portal.",
-        );
+        return rejectWithValue("You are not authorized to access this portal.");
       }
       return {
         uid: user.uid,

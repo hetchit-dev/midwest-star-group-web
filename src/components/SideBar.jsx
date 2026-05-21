@@ -32,7 +32,9 @@ const SideBar = () => {
   const { canInstall, isIosDevice, isStandalone, isMobile, promptInstall } =
     useAddToHomeScreen();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
-  const navItems = [
+
+  // Define navigation based on user role
+  const adminNavItems = [
     { path: "/", label: "Dashboard", icon: LayoutDashboard },
     { path: "/employees", label: "Employees", icon: Users },
     { path: "/categories", label: "Categories", icon: FolderKanban },
@@ -40,6 +42,15 @@ const SideBar = () => {
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/trainings", label: "Trainings", icon: GraduationCap },
   ];
+
+  const employeeNavItems = [
+    { path: "/", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/logs", label: "Logs", icon: ClipboardList },
+    { path: "/wallet", label: "Wallet", icon: Download },
+    { path: "/schedule", label: "Schedule", icon: Calendar },
+  ];
+
+  const navItems = user?.role === "user" ? employeeNavItems : adminNavItems;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -56,13 +67,15 @@ const SideBar = () => {
             <Truck className="w-5 h-5 text-white" />
           </div>
           <h1 className="text-lg font-semibold text-white truncate">
-            Midwest Star Admin
+            Midwest Star Group
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <div className="bg-white/10 rounded-lg">
-            <NotificationBell mobile />
-          </div>
+          {user?.role !== "user" && (
+            <div className="bg-white/10 rounded-lg">
+              <NotificationBell mobile />
+            </div>
+          )}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg bg-[var(--color-primary-500)] active:scale-95 transition-transform"
@@ -102,8 +115,8 @@ const SideBar = () => {
           <div className="p-2 rounded-lg bg-[var(--color-primary-500)]">
             <Truck className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-xl font-semibold text-white ">
-            Midwest Star Group Admin
+          <h1 className="text-xl font-semibold text-white">
+            Midwest Star Group
           </h1>
         </div>
 
@@ -218,7 +231,7 @@ const SideBar = () => {
       <main className="flex-1 flex flex-col min-w-0 h-full bg-background">
         {/* Desktop top bar */}
         <div className="hidden lg:flex items-center justify-end px-8 py-3 border-b border-border bg-background shrink-0">
-          <NotificationBell />
+          {user?.role !== "user" && <NotificationBell />}
         </div>
 
         <div className="flex-1 overflow-x-hidden overflow-y-auto">
