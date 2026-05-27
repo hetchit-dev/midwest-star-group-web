@@ -87,6 +87,10 @@ export const loginUserAction = createAsyncThunk(
       }
       const userData = querySnapshot.docs[0].data();
       // Allow both admin and user roles
+      if (userData.role == "user") {
+        await signOut(auth);
+        return rejectWithValue("Employee login is not allowed at the moment.");
+      }
       if (userData.role !== "admin" && userData.role !== "user") {
         await signOut(auth);
         return rejectWithValue("You are not authorized to access this portal.");
