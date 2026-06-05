@@ -72,7 +72,7 @@ const EmployeeSchedule = () => {
     };
 
     loadNextShift();
-  }, [user?.uid, user, fetchEmployeeSchedule]);
+  }, [user?.uid]);
 
   const eventStyleGetter = (event) => {
     const isPast = moment(event.start).isBefore(moment(), "day");
