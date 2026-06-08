@@ -17,30 +17,25 @@ export const buildScheduleEvents = ({
   };
 
   const buildDateTime = (date, timeString) => {
-    if (
-      !timeString ||
-      typeof timeString !== 'string' ||
-      !timeString.includes(' ')
-    ) {
-      console.error(
-        'Invalid timeString provided to buildDateTime:',
-        timeString,
-      );
+    if (!timeString || typeof timeString !== 'string') {
       return new Date(date);
     }
     const d = new Date(date);
 
-    const [time, modifier] = timeString.split(' ');
-    let [hours, minutes] = time.split(':').map(Number);
+    if (timeString.includes(' ')) {
+      // AM/PM format: "9:00 AM" or "09:00 AM"
+      const [time, modifier] = timeString.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      const mod = modifier?.toUpperCase();
+      if (mod === 'PM' && hours !== 12) hours += 12;
+      if (mod === 'AM' && hours === 12) hours = 0;
+      d.setHours(hours, minutes, 0, 0);
+    } else if (timeString.includes(':')) {
+      // 24-hour format: "09:00" or "17:00"
+      const [hours, minutes] = timeString.split(':').map(Number);
+      d.setHours(hours, minutes, 0, 0);
+    }
 
-    hours = parseInt(hours);
-    minutes = parseInt(minutes);
-
-    const mod = modifier?.toUpperCase();
-    if (mod === 'PM' && hours !== 12) hours += 12;
-    if (mod === 'AM' && hours === 12) hours = 0;
-
-    d.setHours(hours, minutes, 0, 0);
     return d;
   };
 
@@ -53,6 +48,24 @@ export const buildScheduleEvents = ({
   */
   // const overrideDates = new Set(Object.keys(updatedShifts));
 
+  // Build a shift event, automatically pushing end to the next day for overnight shifts.
+  const makeEvent = (date, shift, title, type) => {
+    const startDt = buildDateTime(date, shift.start);
+    let endDt = buildDateTime(date, shift.end);
+    // Overnight shift — end is before start on the same calendar day
+    if (endDt <= startDt) {
+      endDt = new Date(endDt.getTime() + 24 * 60 * 60 * 1000);
+    }
+    return {
+      title,
+      start: startDt.toISOString(),
+      end: endDt.toISOString(),
+      shift,
+      type,
+      employee,
+    };
+  };
+
   /*
   DEFAULT SHIFTS
   */
@@ -63,18 +76,10 @@ export const buildScheduleEvents = ({
       const date = new Date(year, month, day);
 
       if (date.getDay() === weekdayNumber) {
-        const isoDate = date.toISOString().split('T')[0];
+        const isoDate = date.toLocaleDateString('en-CA');
 
         if (!updatedShifts[isoDate]) {
-          events.push({
-            title: 'Shift',
-            // Convert Date objects to ISO Strings for Redux compatibility
-            start: buildDateTime(date, shift.start).toISOString(),
-            end: buildDateTime(date, shift.end).toISOString(),
-            shift,
-            type: 'default',
-            employee,
-          });
+          events.push(makeEvent(date, shift, 'Shift', 'default'));
         }
       }
     }
@@ -89,14 +94,7 @@ export const buildScheduleEvents = ({
     if (y === year && m - 1 === month) {
       const date = new Date(y, m - 1, d);
       shifts.forEach((shift) => {
-        events.push({
-          title: shift.name || 'Modified Shift',
-          start: buildDateTime(date, shift.start).toISOString(),
-          end: buildDateTime(date, shift.end).toISOString(),
-          shift,
-          type: shift.type || 'modified',
-          employee,
-        });
+        events.push(makeEvent(date, shift, shift.name || 'Modified Shift', shift.type || 'modified'));
       });
     }
   });

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,9 +6,10 @@ import {
   Loader2,
   CheckCircle2,
   Clock,
+  FileText,
   AlertCircle,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../ui/Card";
+import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/Popover";
 import { Calendar } from "../../ui/Calendar";
@@ -17,7 +17,10 @@ import PageHeader from "../../ui/PageHeader";
 import { useSelector } from "react-redux";
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
+  onSnapshot,
   query,
   where,
   getFirestore,
@@ -27,92 +30,169 @@ import { app } from "../../../firebase-config";
 const db = getFirestore(app);
 
 const EmployeeLogs = () => {
-  const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchLogs = async () => {
-      if (!user?.uid) return;
+    if (!user?.uid) {
+      setLoading(false);
+      return;
+    }
 
-      try {
-        setLoading(true);
-        const startDate = new Date(selectedDate);
-        startDate.setHours(0, 0, 0, 0);
-        const endDate = new Date(selectedDate);
-        endDate.setHours(23, 59, 59, 999);
+    setLoading(true);
+    const selectedDateStr = selectedDate.toLocaleDateString("en-CA");
+    let cancelled = false;
 
-        const logsQuery = query(
-          collection(db, "userLogs"),
-          where("userId", "==", user.uid),
-          where("createdAt", ">=", startDate),
-          where("createdAt", "<=", endDate),
-        );
+    // Primary source: user-daily-logs.
+    // Deleting a daily-log doc immediately removes all its categories from this view.
+    const q = query(
+      collection(db, "user-daily-logs"),
+      where("userId", "==", user.uid),
+    );
 
-        const snapshot = await getDocs(logsQuery);
-        const logsData = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setLogs(logsData);
-      } catch (error) {
-        console.error("Error fetching logs:", error);
-      } finally {
-        setLoading(false);
-      }
+    const unsubscribe = onSnapshot(
+      q,
+      async (snapshot) => {
+        // Filter to selected date client-side (shift.date is "YYYY-MM-DD")
+        const matchingDailyLogs = snapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((d) => d.shift?.date === selectedDateStr);
+
+        if (matchingDailyLogs.length === 0) {
+          if (!cancelled) {
+            setLogs([]);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // Flatten: one entry per category per daily-log
+        const categoryEntries = [];
+        for (const daily of matchingDailyLogs) {
+          for (const [logId, summary] of Object.entries(daily.logs || {})) {
+            categoryEntries.push({ logId, daily, summary });
+          }
+        }
+
+        // Show immediately with basic data so deletions are reflected at once
+        if (!cancelled) {
+          const basic = categoryEntries.map(({ logId, daily, summary }) => ({
+            id: logId,
+            categoryId: summary.category?.id,
+            categoryTitle: summary.category?.title || "Category",
+            shiftDate: daily.shift?.date,
+            shiftStartTime: daily.shift?.start,
+            answered: summary.answered ?? 0,
+            total: summary.total ?? 0,
+            logs: null,
+            createdAt: null,
+          }));
+          setLogs(basic);
+          setLoading(false);
+        }
+
+        // Secondary: enrich each entry with Q&A detail + true question count
+        try {
+          const enriched = await Promise.all(
+            categoryEntries.map(async ({ logId, daily, summary }) => {
+              let qnaLogs = null;
+              let createdAt = null;
+              let answered = summary.answered ?? 0;
+              let total = summary.total ?? 0;
+
+              // Fetch the individual user-logs doc for Q&A answers
+              try {
+                const logSnap = await getDoc(doc(db, "user-logs", logId));
+                if (logSnap.exists()) {
+                  const d = logSnap.data();
+                  qnaLogs = d.logs ?? null;
+                  createdAt = d.createdAt ?? null;
+                  if (d.answeredCount != null) answered = d.answeredCount;
+                  if (d.totalQuestions != null) total = d.totalQuestions;
+                }
+              } catch {
+                /* Q&A unavailable — show summary only */
+              }
+
+              // Fetch true question count from questions collection
+              const catId = summary.category?.id;
+              if (catId) {
+                try {
+                  const qSnap = await getDocs(
+                    query(
+                      collection(db, "questions"),
+                      where("categoryId", "==", catId),
+                    ),
+                  );
+                  if (qSnap.size > 0) total = qSnap.size;
+                } catch {
+                  /* fall back to stored total */
+                }
+              }
+
+              return {
+                id: logId,
+                categoryId: catId,
+                categoryTitle: summary.category?.title || "Category",
+                shiftDate: daily.shift?.date,
+                shiftStartTime: daily.shift?.start,
+                answered,
+                total,
+                logs: qnaLogs,
+                createdAt,
+              };
+            }),
+          );
+
+          if (!cancelled) {
+            enriched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            setLogs(enriched);
+          }
+        } catch (err) {
+          console.error("Error enriching logs:", err);
+        }
+      },
+      (error) => {
+        console.error("Error fetching daily logs:", error);
+        if (!cancelled) {
+          setLogs([]);
+          setLoading(false);
+        }
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
     };
-
-    fetchLogs();
   }, [selectedDate, user?.uid]);
 
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "completed":
-        return <CheckCircle2 className="w-5 h-5 text-green-600" />;
-      case "started":
-        return <Clock className="w-5 h-5 text-yellow-600" />;
-      default:
-        return <AlertCircle className="w-5 h-5 text-gray-400" />;
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "completed":
-        return "bg-green-50 border-green-200";
-      case "started":
-        return "bg-yellow-50 border-yellow-200";
-      default:
-        return "bg-gray-50 border-gray-200";
-    }
-  };
+  const isFullyAnswered = (log) =>
+    log.total > 0 && log.answered >= log.total;
 
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
+  const changeDay = (delta) => {
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + delta);
+    setSelectedDate(d);
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <PageHeader
         title="My Logs"
         subtitle="View your daily task logs and progress"
       />
 
-      {/* Date Picker */}
+      {/* Date navigation */}
       <Card className="mb-6">
-        <CardContent className="p-6">
+        <CardContent className="p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <Button
-                onClick={() => {
-                  const newDate = new Date(selectedDate);
-                  newDate.setDate(newDate.getDate() - 1);
-                  setSelectedDate(newDate);
-                }}
-                variant="outline"
-                size="sm"
-              >
+              <Button onClick={() => changeDay(-1)} variant="outline" size="sm">
                 <ChevronLeft className="w-4 h-4" />
               </Button>
 
@@ -137,86 +217,199 @@ const EmployeeLogs = () => {
                 </PopoverContent>
               </Popover>
 
-              <Button
-                onClick={() => {
-                  const newDate = new Date(selectedDate);
-                  newDate.setDate(newDate.getDate() + 1);
-                  setSelectedDate(newDate);
-                }}
-                variant="outline"
-                size="sm"
-              >
+              <Button onClick={() => changeDay(1)} variant="outline" size="sm">
                 <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
 
-            {isToday && (
-              <span className="text-xs text-green-600 font-medium bg-green-50 px-3 py-1 rounded-full">
-                Today
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {isToday && (
+                <span className="text-xs text-green-600 font-medium bg-green-50 px-3 py-1 rounded-full border border-green-200">
+                  Today
+                </span>
+              )}
+              {!isToday && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedDate(new Date())}
+                  className="text-xs"
+                >
+                  Go to today
+                </Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Logs List */}
+      {/* Summary row */}
+      {!loading && logs.length > 0 && (
+        <div className="flex items-center gap-3 mb-4 text-sm text-muted-dark">
+          <span className="font-medium text-primary-700">
+            {logs.length} categor{logs.length !== 1 ? "ies" : "y"} logged
+          </span>
+          <span>·</span>
+          <span>{logs.filter(isFullyAnswered).length} fully completed</span>
+        </div>
+      )}
+
+      {/* Logs list */}
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-20 text-muted-dark">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Loading logs...
+          Loading logs…
         </div>
       ) : logs.length === 0 ? (
         <Card>
           <CardContent className="p-12 text-center">
-            <Clock className="w-12 h-12 text-muted opacity-30 mx-auto mb-4" />
+            <Clock className="w-12 h-12 text-muted-dark opacity-20 mx-auto mb-4" />
             <p className="text-muted-dark font-medium">No logs for this date</p>
-            <p className="text-sm text-muted-dark/60 mt-2">
-              Your task logs will appear here when you log activities.
+            <p className="text-sm text-muted-dark/60 mt-1">
+              Your task logs will appear here once you submit a shift log.
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
-          {logs.map((log) => (
-            <Card
-              key={log.id}
-              className={`border cursor-pointer hover:shadow-md transition-shadow ${getStatusColor(
-                log.status,
-              )}`}
-              onClick={() => navigate(`/logs/${log.id}`)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-4 flex-1">
-                    <div className="pt-1">{getStatusIcon(log.status)}</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-primary-700 truncate">
-                        {log.title || "Task Log"}
-                      </p>
-                      {log.description && (
-                        <p className="text-sm text-muted-dark mt-1 line-clamp-2">
-                          {log.description}
-                        </p>
+          {logs.map((log) => {
+            const done = isFullyAnswered(log);
+            const pct =
+              log.total > 0
+                ? Math.round((log.answered / log.total) * 100)
+                : 0;
+            const submittedAt = log.createdAt
+              ? new Date(log.createdAt).toLocaleTimeString("en-US", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })
+              : null;
+
+            return (
+              <Card
+                key={log.id}
+                className={`border transition-shadow ${
+                  done
+                    ? "border-green-200 bg-green-50"
+                    : "border-border bg-surface"
+                }`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-4">
+                    {/* Status icon */}
+                    <div className="pt-0.5 shrink-0">
+                      {done ? (
+                        <CheckCircle2 className="w-5 h-5 text-green-600" />
+                      ) : log.total === 0 ? (
+                        <AlertCircle className="w-5 h-5 text-gray-400" />
+                      ) : (
+                        <Clock className="w-5 h-5 text-yellow-500" />
                       )}
-                      <div className="flex gap-4 mt-2 text-xs text-muted-dark">
-                        {log.startTime && <span>Started: {log.startTime}</span>}
-                        {log.endTime && <span>Ended: {log.endTime}</span>}
-                      </div>
                     </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-white border border-current">
-                      {log.status === "completed"
-                        ? "Completed"
-                        : log.status === "started"
-                          ? "In Progress"
-                          : "Not Started"}
+
+                    <div className="flex-1 min-w-0">
+                      {/* Category title */}
+                      <p
+                        className={`font-semibold truncate ${done ? "text-green-800" : "text-primary-700"}`}
+                      >
+                        {log.categoryTitle || "Log"}
+                      </p>
+
+                      {/* Shift + time */}
+                      <div className="flex flex-wrap gap-x-3 mt-0.5 text-xs text-muted-dark">
+                        {log.shiftDate && (
+                          <span>Shift: {log.shiftDate}</span>
+                        )}
+                        {log.shiftStartTime && (
+                          <span>Start: {log.shiftStartTime}</span>
+                        )}
+                        {submittedAt && (
+                          <span>Submitted: {submittedAt}</span>
+                        )}
+                      </div>
+
+                      {/* Progress bar */}
+                      {log.total > 0 && (
+                        <div className="mt-2">
+                          <div className="flex items-center justify-between text-xs text-muted-dark mb-1">
+                            <span>
+                              {log.answered}/{log.total} questions answered
+                            </span>
+                            <span>{pct}%</span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-border overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${done ? "bg-green-500" : "bg-primary-400"}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Q&A answers */}
+                      {log.logs && (
+                        <div className="mt-3 space-y-1">
+                          {Object.values(log.logs)
+                            .sort(
+                              (a, b) =>
+                                (a.question?.priority ?? 0) -
+                                (b.question?.priority ?? 0),
+                            )
+                            .map((entry) => {
+                              const ans = entry.answer;
+                              const hasAnswer = Array.isArray(ans)
+                                ? ans.length > 0
+                                : ans !== undefined &&
+                                  ans !== null &&
+                                  String(ans).trim() !== "";
+                              const displayAnswer = Array.isArray(ans)
+                                ? ans.join(", ")
+                                : String(ans ?? "");
+
+                              return (
+                                <div
+                                  key={entry.question?.id}
+                                  className="flex items-start gap-2 text-xs"
+                                >
+                                  <FileText className="w-3 h-3 shrink-0 mt-0.5 text-muted-dark" />
+                                  <span className="text-muted-dark font-medium shrink-0">
+                                    {entry.question?.title}:
+                                  </span>
+                                  <span
+                                    className={
+                                      hasAnswer
+                                        ? "text-primary-800"
+                                        : "text-muted-dark italic"
+                                    }
+                                  >
+                                    {hasAnswer
+                                      ? entry.questionType === 5
+                                        ? "Media attached"
+                                        : displayAnswer
+                                      : "Not answered"}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Status badge */}
+                    <span
+                      className={`shrink-0 text-xs font-medium px-2 py-1 rounded-full ${
+                        done
+                          ? "bg-green-600 text-white"
+                          : "bg-yellow-100 text-yellow-700"
+                      }`}
+                    >
+                      {done ? "Done" : `${pct}%`}
                     </span>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

@@ -80,8 +80,8 @@ const useFirebase = () => {
     lessThanEqualto: '<=',
     equalTo: '==',
     notEqualTo: '!=',
-    greaterThan: '<',
-    greaterThanEqualto: '<=',
+    greaterThan: '>',
+    greaterThanEqualto: '>=',
     arrayContains: 'array-contains',
     in: 'in',
     notIn: 'not-in',
@@ -112,31 +112,14 @@ const useFirebase = () => {
     }
   };
 
-  // const queryDataInNestedCollection = async (userId, ...where) => {
-  //   try {
-  //     const logsRef = collection(db, "user-daily-logs", userId, "logs");
-
-  //     const q = query(logsRef, ...where, orderBy("timestamp"));
-
-  //     const snapshot = await getDocs(q);
-  //     // const snapshot = await getDocs(logsRef);
-  //     console.log("Nested Query:", snapshot.size);
-  //     return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-  //   } catch (err) {
-  //     console.log("Error: queryDataInCollection", collection, err);
-  //     return [];
-  //   }
-  // };
-
   const queryDataInCollectionById = async (collection, id) => {
     try {
       const docRef = doc(db, collection.name, id);
       const snapshot = await getDoc(docRef);
-      if (snapshot.exists) {
+      if (snapshot.exists()) {
         return { ...snapshot.data(), id: snapshot.id };
-      } else {
-        return null;
       }
+      return null;
     } catch (err) {
       console.log('Error: queryDataInCollectionById', collection, err);
       return null;
