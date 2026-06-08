@@ -1,0 +1,329 @@
+import { useRef } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  CheckSquare,
+  FileText,
+  Hash,
+  Info,
+  ListChecks,
+  ShieldCheck,
+  Upload,
+  X,
+} from "lucide-react";
+import { TYPE } from "./questionTypes";
+
+function typeIcon(qt, ack) {
+  if (ack) return <ShieldCheck className="w-3.5 h-3.5" />;
+  switch (qt) {
+    case TYPE.NUMERIC:       return <Hash className="w-3.5 h-3.5" />;
+    case TYPE.SINGLE_SELECT: return <CheckSquare className="w-3.5 h-3.5" />;
+    case TYPE.MULTI_SELECT:  return <ListChecks className="w-3.5 h-3.5" />;
+    case TYPE.MEDIA_UPLOAD:  return <Upload className="w-3.5 h-3.5" />;
+    default:                 return <FileText className="w-3.5 h-3.5" />;
+  }
+}
+
+function typeLabel(qt, ack) {
+  if (ack) return "Acknowledgement";
+  switch (qt) {
+    case TYPE.NUMERIC:       return "Number";
+    case TYPE.SINGLE_SELECT: return "Single select";
+    case TYPE.MULTI_SELECT:  return "Multi select";
+    case TYPE.MEDIA_UPLOAD:  return "Media upload";
+    default:                 return "Text";
+  }
+}
+
+export function TypeBadge({ qt, ack }) {
+  const bg = ack
+    ? "bg-indigo-50 text-indigo-600"
+    : "bg-primary-50 text-primary-600";
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium mt-1 ${bg}`}>
+      {typeIcon(qt, ack)}
+      {typeLabel(qt, ack)}
+    </span>
+  );
+}
+
+export function NotesBlock({ notes }) {
+  if (!notes) return null;
+  return (
+    <div className="flex gap-2 mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+      <Info className="w-4 h-4 shrink-0 mt-0.5" />
+      <span>{notes}</span>
+    </div>
+  );
+}
+
+export function DescriptiveInput({ value, onChange }) {
+  return (
+    <textarea
+      rows={4}
+      value={value || ""}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Type your answer here…"
+      className="w-full mt-3 px-4 py-3 rounded-xl border border-border bg-background text-sm text-primary-800 placeholder:text-muted-dark focus:outline-none focus:ring-2 focus:ring-primary-400 resize-none transition"
+    />
+  );
+}
+
+export function NumericInput({ value, onChange }) {
+  return (
+    <input
+      type="number"
+      value={value ?? ""}
+      onChange={(e) =>
+        onChange(e.target.value === "" ? "" : Number(e.target.value))
+      }
+      placeholder="Enter a number…"
+      className="mt-3 w-full px-4 py-3 rounded-xl border border-border bg-background text-sm text-primary-800 placeholder:text-muted-dark focus:outline-none focus:ring-2 focus:ring-primary-400 transition [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+    />
+  );
+}
+
+export function SingleSelectInput({ options, value, onChange }) {
+  return (
+    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {(options || []).map((opt) => {
+        const selected = value === opt;
+        return (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => onChange(selected ? "" : opt)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium text-left transition-all ${
+              selected
+                ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm"
+                : "border-border bg-surface text-primary-800 hover:border-primary-300 hover:bg-primary-50/50"
+            }`}
+          >
+            <span
+              className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-colors ${
+                selected ? "border-primary-500 bg-primary-500" : "border-muted-dark"
+              }`}
+            >
+              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white block" />}
+            </span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function MultiSelectInput({ options, value = [], onChange, minSelect = 0 }) {
+  const toggle = (opt) => {
+    const next = value.includes(opt)
+      ? value.filter((v) => v !== opt)
+      : [...value, opt];
+    onChange(next);
+  };
+
+  return (
+    <div className="mt-3 space-y-2">
+      {minSelect > 0 && (
+        <p className="text-xs text-muted-dark mb-1">
+          Select at least {minSelect} option{minSelect !== 1 ? "s" : ""}
+          {value.length > 0 && (
+            <span className="ml-1 text-primary-600 font-medium">
+              ({value.length} selected)
+            </span>
+          )}
+        </p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {(options || []).map((opt) => {
+          const checked = value.includes(opt);
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => toggle(opt)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium text-left transition-all ${
+                checked
+                  ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm"
+                  : "border-border bg-surface text-primary-800 hover:border-primary-300 hover:bg-primary-50/50"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded border-2 shrink-0 flex items-center justify-center transition-colors ${
+                  checked ? "border-primary-500 bg-primary-500" : "border-muted-dark"
+                }`}
+              >
+                {checked && (
+                  <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 10 10" fill="none">
+                    <path
+                      d="M1.5 5l2.5 2.5 5-5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </span>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function AcknowledgementInput({ options, value = [], onChange }) {
+  const total = (options || []).length;
+  const doneCount = value.length;
+  const allDone = doneCount === total && total > 0;
+
+  const toggle = (opt) => {
+    const next = value.includes(opt)
+      ? value.filter((v) => v !== opt)
+      : [...value, opt];
+    onChange(next);
+  };
+
+  return (
+    <div className="mt-4 space-y-3">
+      <div
+        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border ${
+          allDone
+            ? "bg-green-50 border-green-200 text-green-700"
+            : "bg-amber-50 border-amber-200 text-amber-700"
+        }`}
+      >
+        {allDone ? (
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        ) : (
+          <AlertCircle className="w-4 h-4 shrink-0" />
+        )}
+        {allDone
+          ? "All items acknowledged"
+          : `${doneCount} of ${total} item${total !== 1 ? "s" : ""} acknowledged`}
+      </div>
+
+      <div className="space-y-2">
+        {(options || []).map((opt, idx) => {
+          const checked = value.includes(opt);
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => toggle(opt)}
+              className={`w-full flex items-start gap-3 px-4 py-3.5 rounded-xl border text-sm text-left transition-all ${
+                checked
+                  ? "border-green-400 bg-green-50 text-green-800"
+                  : "border-border bg-surface text-primary-800 hover:border-indigo-300 hover:bg-indigo-50/40"
+              }`}
+            >
+              <span
+                className={`mt-0.5 w-5 h-5 rounded border-2 shrink-0 flex items-center justify-center transition-colors ${
+                  checked ? "border-green-500 bg-green-500" : "border-muted-dark"
+                }`}
+              >
+                {checked && (
+                  <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
+                    <path
+                      d="M2 6l3 3 5-5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </span>
+              <span className="flex-1 leading-snug">
+                <span className="font-semibold mr-1.5 text-muted-dark text-xs">{idx + 1}.</span>
+                {opt}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function MediaUploadInput({ value = [], onChange }) {
+  const inputRef = useRef(null);
+  const hasFiles = value.length > 0;
+
+  const handleFiles = (files) => {
+    const names = Array.from(files).map((f) => f.name);
+    onChange([...value, ...names]);
+  };
+
+  const remove = (name) => onChange(value.filter((v) => v !== name));
+
+  return (
+    <div className="mt-3 space-y-3">
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className={`w-full flex flex-col items-center justify-center gap-2 py-8 rounded-xl border-2 border-dashed transition text-sm ${
+          hasFiles
+            ? "border-green-400 bg-green-50 text-green-700 hover:bg-green-100"
+            : "border-border bg-surface text-muted-dark hover:border-primary-400 hover:bg-primary-50/50 hover:text-primary-600"
+        }`}
+      >
+        <Upload className={`w-6 h-6 ${hasFiles ? "text-green-500" : ""}`} />
+        <span className="font-medium">
+          {hasFiles ? "Upload another file" : "Click to upload a file"}
+        </span>
+        <span className="text-xs opacity-70">PNG, JPG, PDF, etc.</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+      {hasFiles && (
+        <ul className="space-y-1">
+          {value.map((name) => (
+            <li
+              key={name}
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-green-50 border border-green-200 text-sm text-green-800"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-green-500" />
+                <span className="truncate">{name}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => remove(name)}
+                className="shrink-0 ml-2 text-muted-dark hover:text-red-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function ProgressBar({ current, total }) {
+  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+  return (
+    <div className="mb-6">
+      <div className="flex items-center justify-between text-xs text-muted-dark mb-1.5">
+        <span>Category {current} of {total}</span>
+        <span>{pct}%</span>
+      </div>
+      <div className="w-full h-2 rounded-full bg-border overflow-hidden">
+        <div
+          className="h-full rounded-full bg-primary-500 transition-all duration-500"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+

@@ -43,12 +43,7 @@ export const buildScheduleEvents = ({
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  /*
-  Updated shifts override defaults
-  */
-  // const overrideDates = new Set(Object.keys(updatedShifts));
-
-  // Build a shift event, automatically pushing end to the next day for overnight shifts.
+  // Overnight shifts: if end <= start on the same calendar day, push end to the next day.
   const makeEvent = (date, shift, title, type) => {
     const startDt = buildDateTime(date, shift.start);
     let endDt = buildDateTime(date, shift.end);
@@ -66,9 +61,6 @@ export const buildScheduleEvents = ({
     };
   };
 
-  /*
-  DEFAULT SHIFTS
-  */
   Object.entries(defaultShifts).forEach(([weekday, shift]) => {
     const weekdayNumber = weekdayMap[weekday];
 
@@ -84,10 +76,6 @@ export const buildScheduleEvents = ({
       }
     }
   });
-
-  /*
-  UPDATED SHIFTS
-  */
 
   Object.entries(updatedShifts).forEach(([dateString, shifts]) => {
     const [y, m, d] = dateString.split('-').map(Number);

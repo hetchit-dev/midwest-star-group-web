@@ -5,10 +5,6 @@ import {
   AlertCircle,
   TrendingUp,
   DollarSign,
-  ChevronDown,
-  ChevronUp,
-  CalendarClock,
-  Zap,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../ui/Card";
 import PageHeader from "../../ui/PageHeader";
@@ -24,15 +20,17 @@ import {
 import { app } from "../../../firebase-config";
 import EmployeePieChart from "../Employee/EmployeePieChart";
 import { buildScheduleEvents } from "../Schedule/helper/buildScheduleEvents";
+import ShiftBanner from "./Dashboard/ShiftBanner";
+import YesterdaySummary from "./Dashboard/YesterdaySummary";
 
 const db = getFirestore(app);
 
 const SummaryCard = ({ title, icon: Icon, value, variant = "primary" }) => {
   const variants = {
     primary: "bg-primary-50 text-primary-700 border-primary-200",
-    success: "bg-green-50 text-green-700 border-green-200",
-    warning: "bg-yellow-50 text-yellow-700 border-yellow-200",
-    muted: "bg-muted-light text-muted-dark border-border",
+    success:  "bg-green-50 text-green-700 border-green-200",
+    warning:  "bg-yellow-50 text-yellow-700 border-yellow-200",
+    muted:    "bg-muted-light text-muted-dark border-border",
   };
 
   return (
@@ -133,7 +131,7 @@ const EmployeeDashboard = () => {
           setStats((prev) => ({ ...prev, upcomingShifts: upcoming.length }));
           setNextShift(upcoming[0] ?? null);
 
-          const todayStr = today.toLocaleDateString("en-CA");
+          const todayStr     = today.toLocaleDateString("en-CA");
           const yesterdayStr = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
             .toLocaleDateString("en-CA");
 
@@ -176,7 +174,6 @@ const EmployeeDashboard = () => {
     if (user?.uid) fetchStats();
   }, [user?.uid]);
 
-  // Tick every minute so the shift banner status stays accurate
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(id);
@@ -239,10 +236,6 @@ const EmployeeDashboard = () => {
     );
   }
 
-  const isShiftActive = !!todayShift && todayShift.start <= now && todayShift.end > now;
-  const isShiftUpcoming = !!todayShift && todayShift.start > now;
-  const shiftName = todayShift?.shift?.name || todayShift?.title || "Shift";
-
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
@@ -250,72 +243,13 @@ const EmployeeDashboard = () => {
         subtitle={`Welcome back, ${user?.firstName}! Here's your overview.`}
       />
 
-      {todayShift ? (
-        isShiftActive ? (
-          <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-50 border border-primary-200">
-            <Zap className="w-5 h-5 text-primary-600 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-primary-700">
-                {shiftName} — currently ongoing
-              </p>
-              <p className="text-xs text-primary-600 mt-0.5">
-                {formatTime(todayShift.start)} – {formatTime(todayShift.end)}
-              </p>
-            </div>
-            <span className="shrink-0 text-xs font-medium px-2 py-1 rounded-full bg-primary-600 text-white">
-              Live
-            </span>
-          </div>
-        ) : isShiftUpcoming ? (
-          <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-50 border border-blue-200">
-            <CalendarClock className="w-5 h-5 text-blue-600 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-blue-700">
-                Today's shift — {shiftName}
-              </p>
-              <p className="text-xs text-blue-600 mt-0.5">
-                Starts at {formatTime(todayShift.start)} – {formatTime(todayShift.end)}
-              </p>
-            </div>
-            <span className="shrink-0 text-xs font-medium px-2 py-1 rounded-full bg-blue-500 text-white">
-              Upcoming
-            </span>
-          </div>
-        ) : (
-          <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-lg bg-gray-50 border border-gray-200">
-            <Clock className="w-5 h-5 text-gray-500 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-700">
-                Today's shift — {shiftName}
-              </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {formatTime(todayShift.start)} – {formatTime(todayShift.end)}
-              </p>
-            </div>
-            <span className="shrink-0 text-xs font-medium px-2 py-1 rounded-full bg-gray-400 text-white">
-              Ended
-            </span>
-          </div>
-        )
-      ) : nextShift ? (
-        <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-lg bg-yellow-50 border border-yellow-200">
-          <CalendarClock className="w-5 h-5 text-yellow-600 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-yellow-700">
-              Next shift — {nextShift.shift?.name || nextShift.title || "Shift"}
-            </p>
-            <p className="text-xs text-yellow-600 mt-0.5">
-              {formatDate(nextShift.start)} · {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <ShiftBanner todayShift={todayShift} nextShift={nextShift} now={now} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <SummaryCard title="Today's Categories" icon={Clock} value={stats.todaysLogs} variant="primary" />
-        <SummaryCard title="Completed Today" icon={CheckCircle2} value={stats.completedLogs} variant="success" />
-        <SummaryCard title="Wallet Balance" icon={DollarSign} value={`$${stats.balance.toFixed(2)}`} variant="primary" />
-        <SummaryCard title="Upcoming Shifts" icon={TrendingUp} value={stats.upcomingShifts} variant="warning" />
+        <SummaryCard title="Today's Categories" icon={Clock}         value={stats.todaysLogs}                    variant="primary" />
+        <SummaryCard title="Completed Today"    icon={CheckCircle2}  value={stats.completedLogs}                 variant="success" />
+        <SummaryCard title="Wallet Balance"     icon={DollarSign}    value={`$${stats.balance.toFixed(2)}`}      variant="primary" />
+        <SummaryCard title="Upcoming Shifts"    icon={TrendingUp}    value={stats.upcomingShifts}                variant="warning" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -406,66 +340,12 @@ const EmployeeDashboard = () => {
         </div>
       </div>
 
-      <div className="mb-8">
-        <button
-          className="w-full flex items-center justify-between p-4 bg-surface border border-border rounded-t-lg text-left focus:outline-none"
-          onClick={() => setIsAccordionOpen(!isAccordionOpen)}
-        >
-          <span className="text-primary-700 font-bold text-base">
-            {yesterdayLog === null
-              ? "Keep going to earn more today!"
-              : yesterdayLog.paymentAmount
-                ? "Well done yesterday!"
-                : "You almost did it yesterday!"}
-          </span>
-          {isAccordionOpen ? (
-            <ChevronUp className="w-5 h-5 text-primary-700 shrink-0" />
-          ) : (
-            <ChevronDown className="w-5 h-5 text-primary-700 shrink-0" />
-          )}
-        </button>
-
-        {isAccordionOpen && (
-          <div className="border border-t-0 border-border rounded-b-lg p-4 bg-background space-y-3 max-h-52 overflow-y-auto">
-            {yesterdayLog !== null ? (
-              <p className="text-sm text-muted-dark">
-                {yesterdayLog.paymentRecorded && yesterdayLog.paymentAmount
-                  ? `Great work! You earned $${yesterdayLog.paymentAmount} yesterday by completing all categories.`
-                  : "You did not complete all categories yesterday. Keep going to earn more today!"}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-dark">
-                No log found for yesterday. Let's make today productive!
-              </p>
-            )}
-
-            {yesterdayCategoryLogs.length > 0 && (
-              <div className="space-y-2 mt-2">
-                {yesterdayCategoryLogs.map((log, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between p-3 border border-border rounded-lg bg-surface"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">
-                        {log.category?.title || log.category?.name || "Category"}
-                      </p>
-                      <p className="text-xs text-muted-dark">
-                        {log.answered || 0}/{log.total || 0} completed
-                      </p>
-                    </div>
-                    {log.isPaid && (
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                        Paid
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <YesterdaySummary
+        yesterdayLog={yesterdayLog}
+        yesterdayCategoryLogs={yesterdayCategoryLogs}
+        isOpen={isAccordionOpen}
+        onToggle={() => setIsAccordionOpen((o) => !o)}
+      />
     </div>
   );
 };
