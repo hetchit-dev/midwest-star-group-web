@@ -1,12 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { CheckCircle2, ClipboardList } from "lucide-react";
+import { CheckCircle2, ClipboardList, Clock } from "lucide-react";
 import { Button } from "../../ui/Button";
 import useFirebase from "../../hooks/useFirebase";
 import { useSelector } from "react-redux";
+import { storage } from "../../../firebase-config";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { TYPE, isAcknowledgement } from "./FillLogs/questionTypes";
 import CategoryHub from "./FillLogs/CategoryHub";
 import CategoryForm from "./FillLogs/CategoryForm";
+
+function parseShiftStart(date, timeString) {
+  if (!date || !timeString) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const str = timeString.trim();
+  if (str.includes(" ")) {
+    const [time, modifier] = str.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+    const mod = modifier.toUpperCase();
+    if (mod === "PM" && hours !== 12) hours += 12;
+    if (mod === "AM" && hours === 12) hours = 0;
+    dt.setHours(hours, minutes, 0, 0);
+  } else if (str.includes(":")) {
+    const [hours, minutes] = str.split(":").map(Number);
+    dt.setHours(hours, minutes, 0, 0);
+  }
+  return dt;
+}
+
+function formatCountdown(ms) {
+  const totalMinutes = Math.ceil(ms / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours} hour${hours !== 1 ? "s" : ""}`;
+  return `${minutes} minute${minutes !== 1 ? "s" : ""}`;
+}
 
 const EmployeeFillLogs = () => {
   const user = useSelector((state) => state.auth.user);
@@ -235,18 +265,19 @@ const EmployeeFillLogs = () => {
 
       for (const q of categoryQuestions) {
         const a = catAnswers[q.id];
+        const isMediaUpload = q.questionType === TYPE.MEDIA_UPLOAD;
+        // For media upload, store just filenames (File objects can't go to Firestore)
+        const storedAnswer = isMediaUpload
+          ? (Array.isArray(a) ? a.map((i) => (typeof i === "string" ? i : i?.name || "")) : [])
+          : a ?? (q.questionType === TYPE.MULTI_SELECT ? [] : "");
         const isEmpty =
-          a === undefined ||
-          a === null ||
-          (Array.isArray(a) ? a.length === 0 : String(a).trim() === "");
+          storedAnswer === undefined ||
+          storedAnswer === null ||
+          (Array.isArray(storedAnswer) ? storedAnswer.length === 0 : String(storedAnswer).trim() === "");
         logs[q.id] = {
           question: { id: q.id, title: q.title },
           questionType: q.questionType,
-          answer:
-            a ??
-            (q.questionType === TYPE.MULTI_SELECT || q.questionType === TYPE.MEDIA_UPLOAD
-              ? []
-              : ""),
+          answer: storedAnswer,
         };
         if (!isEmpty) answeredCount += 1;
       }
@@ -265,6 +296,31 @@ const EmployeeFillLogs = () => {
       };
 
       const newLogId = await addDataInCollection(collections.userLogs, userLogDoc);
+
+      // Upload media files to Firebase Storage and record in media-storage collection
+      for (const q of categoryQuestions) {
+        if (q.questionType !== TYPE.MEDIA_UPLOAD) continue;
+        const items = Array.isArray(catAnswers[q.id]) ? catAnswers[q.id] : [];
+        for (const item of items) {
+          if (!item?.file) continue;
+          try {
+            const fileRef = storageRef(storage, `user-media/${user.uid}/${newLogId}/${item.id}-${item.name}`);
+            const snapshot = await uploadBytes(fileRef, item.file);
+            const downloadUrl = await getDownloadURL(snapshot.ref);
+            await addDataInCollection(collections.mediaStorage, {
+              logId: newLogId,
+              userId: user.uid,
+              questionId: q.id,
+              fileName: item.name,
+              fileType: item.type,
+              downloadUrl,
+              createdAt: Date.now(),
+            });
+          } catch (uploadErr) {
+            console.error("Media upload error:", uploadErr);
+          }
+        }
+      }
 
       const summary = {
         category: { id: category.id, title: category.title },
@@ -361,6 +417,35 @@ const EmployeeFillLogs = () => {
         <p className="text-sm text-muted-dark max-w-xs">
           Please start a shift from the dashboard before filling shift logs.
         </p>
+        <Button variant="ghost" onClick={() => navigate(-1)}>
+          Go back
+        </Button>
+      </div>
+    );
+  }
+
+  const shiftStart = parseShiftStart(shift?.date, shift?.start);
+  if (shiftStart && shiftStart > new Date()) {
+    const msUntilStart = shiftStart - new Date();
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-4">
+        <div className="w-20 h-20 rounded-full bg-primary-50 border-2 border-primary-200 flex items-center justify-center">
+          <Clock className="w-9 h-9 text-primary-500" />
+        </div>
+        <div>
+          <h2 className="text-xl font-semibold text-primary-700">
+            Your shift hasn't started yet
+          </h2>
+          <p className="text-sm text-muted-dark mt-2 max-w-xs">
+            {shift.name ? `"${shift.name}" starts` : "Your shift starts"} at{" "}
+            <span className="font-semibold text-primary-700">{shift.start}</span>.
+            Come back in{" "}
+            <span className="font-semibold text-primary-700">
+              {formatCountdown(msUntilStart)}
+            </span>
+            .
+          </p>
+        </div>
         <Button variant="ghost" onClick={() => navigate(-1)}>
           Go back
         </Button>

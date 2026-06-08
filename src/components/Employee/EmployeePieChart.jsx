@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import useFirebase from "../../hooks/useFirebase";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Button } from "../../ui/Button";
+import { Clock } from "lucide-react";
 
 const COLORS = [
   "#357074",
@@ -185,6 +186,42 @@ export default function EmployeePieChart({ currentShift = null }) {
           minute: "2-digit",
         })
       : "");
+
+  // currentShift.start is a Date object set by EmployeeDashboard
+  const shiftNotStarted = currentShift && currentShift.start > new Date();
+
+  if (shiftNotStarted) {
+    const startTime = currentShift.start.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    const endTime = currentShift.end.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    const name = currentShift.shift?.name || currentShift.title || "Your shift";
+
+    return (
+      <div className="bg-surface border border-border rounded-lg p-6 shadow-sm flex flex-col items-center justify-center text-center gap-4 min-h-[280px]">
+        <div className="w-16 h-16 rounded-full bg-primary-50 border-2 border-primary-200 flex items-center justify-center">
+          <Clock className="w-7 h-7 text-primary-500" />
+        </div>
+        <div>
+          <p className="text-base font-semibold text-primary-700">
+            Shift hasn't started yet
+          </p>
+          <p className="text-sm text-muted-dark mt-1">
+            <span className="font-medium text-primary-600">{name}</span> begins at{" "}
+            <span className="font-medium text-primary-600">{startTime}</span>
+            {endTime ? ` – ${endTime}` : ""}
+          </p>
+          <p className="text-xs text-muted-dark mt-2">
+            You'll be able to complete tasks once your shift starts.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface border border-border rounded-lg p-6 shadow-sm">

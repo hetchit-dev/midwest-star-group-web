@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -250,14 +250,35 @@ export function AcknowledgementInput({ options, value = [], onChange }) {
 
 export function MediaUploadInput({ value = [], onChange }) {
   const inputRef = useRef(null);
-  const hasFiles = value.length > 0;
+  // Rich items kept locally for preview; only names are pushed to parent via onChange
+  const [fileItems, setFileItems] = useState(() =>
+    value.map((name) => ({ id: `init-${name}`, name, url: null, type: "" }))
+  );
 
   const handleFiles = (files) => {
-    const names = Array.from(files).map((f) => f.name);
-    onChange([...value, ...names]);
+    const newItems = Array.from(files).map((f) => ({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      name: f.name,
+      file: f,
+      url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null,
+      type: f.type,
+    }));
+    const updated = [...fileItems, ...newItems];
+    setFileItems(updated);
+    onChange(updated);
   };
 
-  const remove = (name) => onChange(value.filter((v) => v !== name));
+  const remove = (id) => {
+    const item = fileItems.find((i) => i.id === id);
+    if (item?.url) URL.revokeObjectURL(item.url);
+    const updated = fileItems.filter((i) => i.id !== id);
+    setFileItems(updated);
+    onChange(updated);
+  };
+
+  const hasFiles = fileItems.length > 0;
+  const imageItems = fileItems.filter((i) => i.url);
+  const docItems = fileItems.filter((i) => !i.url);
 
   return (
     <div className="mt-3 space-y-3">
@@ -283,20 +304,51 @@ export function MediaUploadInput({ value = [], onChange }) {
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
-      {hasFiles && (
+
+      {/* Image thumbnails */}
+      {imageItems.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {imageItems.map((item) => (
+            <div
+              key={item.id}
+              className="relative group rounded-xl overflow-hidden border border-green-200 aspect-square bg-muted"
+            >
+              <img
+                src={item.url}
+                alt={item.name}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors" />
+              <button
+                type="button"
+                onClick={() => remove(item.id)}
+                className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 rounded-full bg-white/90 flex items-center justify-center text-red-500 hover:bg-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+              <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/60 to-transparent px-2 py-1.5">
+                <p className="text-white text-[10px] truncate leading-tight">{item.name}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Non-image file list */}
+      {docItems.length > 0 && (
         <ul className="space-y-1">
-          {value.map((name) => (
+          {docItems.map((item) => (
             <li
-              key={name}
+              key={item.id}
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-green-50 border border-green-200 text-sm text-green-800"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-green-500" />
-                <span className="truncate">{name}</span>
+                <span className="truncate">{item.name}</span>
               </div>
               <button
                 type="button"
-                onClick={() => remove(name)}
+                onClick={() => remove(item.id)}
                 className="shrink-0 ml-2 text-muted-dark hover:text-red-500"
               >
                 <X className="w-4 h-4" />

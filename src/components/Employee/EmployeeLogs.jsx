@@ -34,6 +34,7 @@ const EmployeeLogs = () => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [mediaByLogId, setMediaByLogId] = useState({});
 
   useEffect(() => {
     if (!user?.uid) {
@@ -149,6 +150,28 @@ const EmployeeLogs = () => {
           if (!cancelled) {
             enriched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             setLogs(enriched);
+          }
+
+          // Fetch media for all log IDs
+          const logIds = enriched.map((e) => e.id).filter(Boolean);
+          if (logIds.length > 0 && !cancelled) {
+            try {
+              const mediaSnap = await getDocs(
+                query(
+                  collection(db, "media-storage"),
+                  where("logId", "in", logIds),
+                ),
+              );
+              const grouped = {};
+              mediaSnap.docs.forEach((d) => {
+                const m = { id: d.id, ...d.data() };
+                if (!grouped[m.logId]) grouped[m.logId] = [];
+                grouped[m.logId].push(m);
+              });
+              if (!cancelled) setMediaByLogId(grouped);
+            } catch {
+              /* media fetch optional */
+            }
           }
         } catch (err) {
           console.error("Error enriching logs:", err);
@@ -348,7 +371,7 @@ const EmployeeLogs = () => {
 
                       {/* Q&A answers */}
                       {log.logs && (
-                        <div className="mt-3 space-y-1">
+                        <div className="mt-3 space-y-2">
                           {Object.values(log.logs)
                             .sort(
                               (a, b) =>
@@ -357,6 +380,68 @@ const EmployeeLogs = () => {
                             )
                             .map((entry) => {
                               const ans = entry.answer;
+                              const isMedia = entry.questionType === 5;
+                              const logMedia = mediaByLogId[log.id] || [];
+
+                              if (isMedia) {
+                                const images = logMedia.filter((m) =>
+                                  m.fileType?.startsWith("image/"),
+                                );
+                                const files = logMedia.filter(
+                                  (m) => !m.fileType?.startsWith("image/"),
+                                );
+                                return (
+                                  <div key={entry.question?.id} className="mt-1">
+                                    <div className="flex items-center gap-1.5 text-xs mb-1.5">
+                                      <FileText className="w-3 h-3 shrink-0 text-muted-dark" />
+                                      <span className="text-muted-dark font-medium">
+                                        {entry.question?.title}:
+                                      </span>
+                                    </div>
+                                    {logMedia.length === 0 ? (
+                                      <span className="text-xs text-muted-dark italic ml-4">
+                                        No media uploaded
+                                      </span>
+                                    ) : (
+                                      <div className="ml-4 space-y-1.5">
+                                        {images.length > 0 && (
+                                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                                            {images.map((m) => (
+                                              <a
+                                                key={m.id}
+                                                href={m.downloadUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="group relative block aspect-square rounded-lg overflow-hidden border border-border bg-muted"
+                                              >
+                                                <img
+                                                  src={m.downloadUrl}
+                                                  alt={m.fileName}
+                                                  className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                                />
+                                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
+                                              </a>
+                                            ))}
+                                          </div>
+                                        )}
+                                        {files.map((m) => (
+                                          <a
+                                            key={m.id}
+                                            href={m.downloadUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-primary-50 border border-primary-200 text-xs text-primary-700 hover:bg-primary-100 transition-colors"
+                                          >
+                                            <FileText className="w-3 h-3 shrink-0" />
+                                            <span className="truncate">{m.fileName}</span>
+                                          </a>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              }
+
                               const hasAnswer = Array.isArray(ans)
                                 ? ans.length > 0
                                 : ans !== undefined &&
@@ -382,11 +467,7 @@ const EmployeeLogs = () => {
                                         : "text-muted-dark italic"
                                     }
                                   >
-                                    {hasAnswer
-                                      ? entry.questionType === 5
-                                        ? "Media attached"
-                                        : displayAnswer
-                                      : "Not answered"}
+                                    {hasAnswer ? displayAnswer : "Not answered"}
                                   </span>
                                 </div>
                               );
