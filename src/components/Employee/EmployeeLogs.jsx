@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,6 +9,7 @@ import {
   Clock,
   FileText,
   AlertCircle,
+  Pencil,
 } from "lucide-react";
 import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
@@ -29,8 +31,36 @@ import { app } from "../../../firebase-config";
 
 const db = getFirestore(app);
 
+function parseShiftDateTime(date, timeString) {
+  if (!date || !timeString) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const str = timeString.trim();
+  if (str.includes(" ")) {
+    const [time, modifier] = str.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+    const mod = modifier.toUpperCase();
+    if (mod === "PM" && hours !== 12) hours += 12;
+    if (mod === "AM" && hours === 12) hours = 0;
+    dt.setHours(hours, minutes, 0, 0);
+  } else if (str.includes(":")) {
+    const [hours, minutes] = str.split(":").map(Number);
+    dt.setHours(hours, minutes, 0, 0);
+  }
+  return dt;
+}
+
+function shiftCanEdit(shiftDate, shiftEndTime) {
+  const today = new Date().toLocaleDateString("en-CA");
+  if (!shiftDate || shiftDate !== today) return false;
+  if (!shiftEndTime) return true; // today, no end time recorded
+  const end = parseShiftDateTime(shiftDate, shiftEndTime);
+  return end ? end > new Date() : true;
+}
+
 const EmployeeLogs = () => {
   const user = useSelector((state) => state.auth.user);
+  const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -85,6 +115,8 @@ const EmployeeLogs = () => {
             categoryTitle: summary.category?.title || "Category",
             shiftDate: daily.shift?.date,
             shiftStartTime: daily.shift?.start,
+            shiftEndTime: daily.shift?.end || "",
+            shiftName: daily.shift?.name || "",
             answered: summary.answered ?? 0,
             total: summary.total ?? 0,
             logs: null,
@@ -139,6 +171,8 @@ const EmployeeLogs = () => {
                 categoryTitle: summary.category?.title || "Category",
                 shiftDate: daily.shift?.date,
                 shiftStartTime: daily.shift?.start,
+                shiftEndTime: daily.shift?.end || "",
+                shiftName: daily.shift?.name || "",
                 answered,
                 total,
                 logs: qnaLogs,
@@ -487,6 +521,27 @@ const EmployeeLogs = () => {
                       {done ? "Done" : `${pct}%`}
                     </span>
                   </div>
+
+                  {/* Edit button — only while shift is ongoing */}
+                  {shiftCanEdit(log.shiftDate, log.shiftEndTime) && (
+                    <div className="mt-3 pt-3 border-t border-border flex justify-end">
+                      <button
+                        onClick={() => {
+                          const params = new URLSearchParams();
+                          if (log.shiftDate) params.set("shiftDate", log.shiftDate);
+                          if (log.shiftStartTime) params.set("shiftStartTime", log.shiftStartTime);
+                          if (log.shiftEndTime) params.set("shiftEndTime", log.shiftEndTime);
+                          if (log.shiftName) params.set("shiftName", log.shiftName);
+                          if (log.categoryId) params.set("categoryId", log.categoryId);
+                          navigate(`/fill-logs?${params.toString()}`);
+                        }}
+                        className="flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:text-primary-800 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Edit Answers
+                      </button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );

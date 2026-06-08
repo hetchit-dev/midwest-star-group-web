@@ -48,6 +48,7 @@ const EmployeeFillLogs = () => {
     queryDataInCollectionById,
     addDataInCollection,
     updateDataInCollection,
+    deleteDataFromCollection,
   } = useFirebase();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -61,6 +62,7 @@ const EmployeeFillLogs = () => {
   const [answers, setAnswers] = useState({});
   const [completedIds, setCompletedIds] = useState(new Set());
   const dailyLogIdRef = useRef(null);
+  const categoryToLogIdRef = useRef({}); // { [categoryId]: logId } for edit mode
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -103,6 +105,50 @@ const EmployeeFillLogs = () => {
               .filter(Boolean),
           );
           if (alreadyDone.size > 0) setCompletedIds(alreadyDone);
+
+          // Pre-load existing answers + build categoryId → logId map for edit mode
+          const catToLog = {};
+          const preAnswers = {};
+          await Promise.all(
+            Object.entries(matchingDaily.logs || {}).map(async ([logId, entry]) => {
+              const catId = entry.category?.id;
+              if (!catId) return;
+              catToLog[catId] = logId;
+              try {
+                const logDoc = await queryDataInCollectionById(collections.userLogs, logId);
+                if (logDoc?.logs) {
+                  preAnswers[catId] = {};
+                  // Fetch stored media URLs so images are visible when editing
+                  const mediaItems = await queryDataInCollection(
+                    collections.mediaStorage,
+                    buildWhere("logId", queries.equalTo, logId),
+                  );
+                  const mediaByFileName = {};
+                  for (const m of mediaItems || []) {
+                    mediaByFileName[m.fileName] = m;
+                  }
+                  for (const [qId, qEntry] of Object.entries(logDoc.logs)) {
+                    preAnswers[catId][qId] =
+                      qEntry.questionType === TYPE.MEDIA_UPLOAD && Array.isArray(qEntry.answer)
+                        ? qEntry.answer.map((name) => {
+                            const media = mediaByFileName[name];
+                            const isImage = media?.fileType?.startsWith("image/");
+                            return {
+                              id: `init-${name}`,
+                              name,
+                              url: isImage ? (media?.downloadUrl || null) : null,
+                              type: media?.fileType || "",
+                              file: null,
+                            };
+                          })
+                        : qEntry.answer;
+                  }
+                }
+              } catch { /* skip */ }
+            }),
+          );
+          categoryToLogIdRef.current = catToLog;
+          if (Object.keys(preAnswers).length > 0) setAnswers(preAnswers);
         }
       } else {
         const allDailyLogs = await queryDataInCollection(
@@ -122,6 +168,49 @@ const EmployeeFillLogs = () => {
               .filter(Boolean),
           );
           if (alreadyDone.size > 0) setCompletedIds(alreadyDone);
+
+          const catToLog = {};
+          const preAnswers = {};
+          await Promise.all(
+            Object.entries(latest.logs || {}).map(async ([logId, entry]) => {
+              const catId = entry.category?.id;
+              if (!catId) return;
+              catToLog[catId] = logId;
+              try {
+                const logDoc = await queryDataInCollectionById(collections.userLogs, logId);
+                if (logDoc?.logs) {
+                  preAnswers[catId] = {};
+                  // Fetch stored media URLs so images are visible when editing
+                  const mediaItems = await queryDataInCollection(
+                    collections.mediaStorage,
+                    buildWhere("logId", queries.equalTo, logId),
+                  );
+                  const mediaByFileName = {};
+                  for (const m of mediaItems || []) {
+                    mediaByFileName[m.fileName] = m;
+                  }
+                  for (const [qId, qEntry] of Object.entries(logDoc.logs)) {
+                    preAnswers[catId][qId] =
+                      qEntry.questionType === TYPE.MEDIA_UPLOAD && Array.isArray(qEntry.answer)
+                        ? qEntry.answer.map((name) => {
+                            const media = mediaByFileName[name];
+                            const isImage = media?.fileType?.startsWith("image/");
+                            return {
+                              id: `init-${name}`,
+                              name,
+                              url: isImage ? (media?.downloadUrl || null) : null,
+                              type: media?.fileType || "",
+                              file: null,
+                            };
+                          })
+                        : qEntry.answer;
+                  }
+                }
+              } catch { /* skip */ }
+            }),
+          );
+          categoryToLogIdRef.current = catToLog;
+          if (Object.keys(preAnswers).length > 0) setAnswers(preAnswers);
         }
       }
 
@@ -166,11 +255,24 @@ const EmployeeFillLogs = () => {
       setLoading(false);
     };
     load();
-  }, [user?.uid]);
+  }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     pageTopRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [currentIndex]);
+
+  // Auto-navigate to a specific category when arriving from the Edit button in logs
+  const autoNavDoneRef = useRef(false);
+  useEffect(() => {
+    if (autoNavDoneRef.current || loading || categories.length === 0) return;
+    const categoryId = searchParams.get("categoryId");
+    if (!categoryId) return;
+    const idx = categories.findIndex((c) => c.id === categoryId);
+    if (idx >= 0) {
+      autoNavDoneRef.current = true;
+      setCurrentIndex(idx + 1);
+    }
+  }, [loading, categories]);
 
   const handleAnswer = (categoryId, qId, value) => {
     setAnswers((prev) => ({
@@ -295,20 +397,49 @@ const EmployeeFillLogs = () => {
         createdAt: Date.now(),
       };
 
-      const newLogId = await addDataInCollection(collections.userLogs, userLogDoc);
+      // Edit mode: update existing doc; new submission: create one
+      const existingLogId = categoryToLogIdRef.current[category.id] ?? null;
+      let resolvedLogId;
+      if (existingLogId) {
+        await updateDataInCollection(collections.userLogs, existingLogId, userLogDoc);
+        resolvedLogId = existingLogId;
+      } else {
+        resolvedLogId = await addDataInCollection(collections.userLogs, userLogDoc);
+      }
 
-      // Upload media files to Firebase Storage and record in media-storage collection
+      // In edit mode, remove media-storage docs for files the employee deleted
+      if (existingLogId) {
+        const currentFileNames = new Set(
+          categoryQuestions
+            .filter((q) => q.questionType === TYPE.MEDIA_UPLOAD)
+            .flatMap((q) => {
+              const items = Array.isArray(catAnswers[q.id]) ? catAnswers[q.id] : [];
+              return items.map((i) => (typeof i === "string" ? i : i?.name || ""));
+            }),
+        );
+        const oldMedia = await queryDataInCollection(
+          collections.mediaStorage,
+          buildWhere("logId", queries.equalTo, existingLogId),
+        );
+        for (const m of oldMedia || []) {
+          if (!currentFileNames.has(m.fileName)) {
+            await deleteDataFromCollection(collections.mediaStorage, m.id);
+          }
+        }
+      }
+
+      // Upload any new files (items that have a real File object)
       for (const q of categoryQuestions) {
         if (q.questionType !== TYPE.MEDIA_UPLOAD) continue;
         const items = Array.isArray(catAnswers[q.id]) ? catAnswers[q.id] : [];
         for (const item of items) {
           if (!item?.file) continue;
           try {
-            const fileRef = storageRef(storage, `user-media/${user.uid}/${newLogId}/${item.id}-${item.name}`);
+            const fileRef = storageRef(storage, `user-media/${user.uid}/${resolvedLogId}/${item.id}-${item.name}`);
             const snapshot = await uploadBytes(fileRef, item.file);
             const downloadUrl = await getDownloadURL(snapshot.ref);
             await addDataInCollection(collections.mediaStorage, {
-              logId: newLogId,
+              logId: resolvedLogId,
               userId: user.uid,
               questionId: q.id,
               fileName: item.name,
@@ -334,7 +465,7 @@ const EmployeeFillLogs = () => {
       if (resolvedDailyLogId) {
         const daily = await queryDataInCollectionById(collections.userDailyLogs, resolvedDailyLogId);
         if (daily) {
-          const updatedLogs = { ...(daily.logs || {}), [newLogId]: summary };
+          const updatedLogs = { ...(daily.logs || {}), [resolvedLogId]: summary };
           const mergedShift = {
             date:     shift?.date     || daily.shift?.date     || "",
             start:    shift?.start    || daily.shift?.start    || "",
@@ -368,7 +499,7 @@ const EmployeeFillLogs = () => {
             name:     shift?.name     || "",
             duration: shift?.duration || "",
           },
-          logs: { [newLogId]: summary },
+          logs: { [resolvedLogId]: summary },
         };
         const id = await addDataInCollection(collections.userDailyLogs, dl);
         resolvedDailyLogId = id;
@@ -392,6 +523,7 @@ const EmployeeFillLogs = () => {
         await creditWalletIfNeeded(resolvedDailyLogId, totalEarned);
       }
 
+      categoryToLogIdRef.current = { ...categoryToLogIdRef.current, [category.id]: resolvedLogId };
       setCompletedIds(newCompletedIds);
       setCurrentIndex(0);
     } catch (err) {

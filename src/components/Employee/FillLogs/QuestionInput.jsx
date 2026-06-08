@@ -252,7 +252,11 @@ export function MediaUploadInput({ value = [], onChange }) {
   const inputRef = useRef(null);
   // Rich items kept locally for preview; only names are pushed to parent via onChange
   const [fileItems, setFileItems] = useState(() =>
-    value.map((name) => ({ id: `init-${name}`, name, url: null, type: "" }))
+    (value || []).map((item) =>
+      typeof item === "string"
+        ? { id: `init-${item}`, name: item, url: null, type: "", file: null }
+        : { ...item, file: item.file ?? null },
+    )
   );
 
   const handleFiles = (files) => {
