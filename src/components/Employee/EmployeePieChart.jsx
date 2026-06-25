@@ -273,7 +273,7 @@ export default function EmployeePieChart({ currentShift = null }) {
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="flex items-center justify-center h-55 text-muted-dark text-sm">
+        <div className="flex items-center justify-center h-56 text-muted-dark text-sm">
           No tasks configured for this shift
         </div>
       )}

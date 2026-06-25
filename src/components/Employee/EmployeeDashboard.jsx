@@ -58,6 +58,7 @@ const EmployeeDashboard = () => {
     upcomingShifts: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const [yesterdayLog, setYesterdayLog] = useState(null);
   const [yesterdayCategoryLogs, setYesterdayCategoryLogs] = useState([]);
   const [isShiftOngoing, setIsShiftOngoing] = useState(false);
@@ -166,6 +167,7 @@ const EmployeeDashboard = () => {
         }
       } catch (err) {
         console.error("Error fetching stats:", err);
+        setFetchError(true);
       } finally {
         setIsLoading(false);
       }
@@ -236,6 +238,19 @@ const EmployeeDashboard = () => {
     );
   }
 
+  if (fetchError) {
+    return (
+      <div className="min-h-screen bg-background">
+        <PageHeader title="Dashboard" subtitle={`Welcome, ${user?.firstName}!`} />
+        <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
+          <AlertCircle className="w-10 h-10 text-red-400 opacity-70" />
+          <p className="font-semibold text-muted-dark">Failed to load dashboard</p>
+          <p className="text-sm text-muted-dark/60">Please check your connection and refresh the page.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <PageHeader
@@ -292,19 +307,6 @@ const EmployeeDashboard = () => {
                   style={{ width: `${completionRate}%` }}
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <DollarSign className="w-4 h-4 text-primary-600" />
-                Wallet Balance
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-3xl font-bold">${stats.balance.toFixed(2)}</p>
-              <p className="text-xs text-muted-dark mt-1">Available balance</p>
             </CardContent>
           </Card>
 

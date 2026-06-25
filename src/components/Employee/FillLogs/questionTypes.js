@@ -1,9 +1,9 @@
-// 1=descriptive  2=single-select  3=multi-select  4=numeric  5=media-upload
+// 1=descriptive  2=numeric  3=single-select  4=multi-select  5=media-upload
 export const TYPE = {
   DESCRIPTIVE: 1,
-  SINGLE_SELECT: 2,
-  MULTI_SELECT: 3,
-  NUMERIC: 4,
+  NUMERIC: 2,
+  SINGLE_SELECT: 3,
+  MULTI_SELECT: 4,
   MEDIA_UPLOAD: 5,
 };
 
