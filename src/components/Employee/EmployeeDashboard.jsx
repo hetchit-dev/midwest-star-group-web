@@ -75,20 +75,27 @@ const EmployeeDashboard = () => {
         const today = new Date();
         const todayString = today.toLocaleDateString("en-CA");
 
-        const dailySnapshot = await getDocs(
-          query(
-            collection(db, "user-daily-logs"),
-            where("userId", "==", user.uid),
-            where("date", "==", todayString),
+        const [dailySnapshot, categoriesSnapshot] = await Promise.all([
+          getDocs(
+            query(
+              collection(db, "user-daily-logs"),
+              where("userId", "==", user.uid),
+              where("date", "==", todayString),
+            ),
           ),
-        );
+          getDocs(collection(db, "categories")),
+        ]);
+
+        setStats((prev) => ({
+          ...prev,
+          todaysLogs: categoriesSnapshot.size,
+        }));
 
         if (!dailySnapshot.empty) {
           const todayLog = dailySnapshot.docs[0].data();
           const entries = Object.values(todayLog.logs || {});
           setStats((prev) => ({
             ...prev,
-            todaysLogs: entries.length,
             completedLogs: entries.filter((l) => l.total > 0 && l.answered >= l.total).length,
           }));
         }

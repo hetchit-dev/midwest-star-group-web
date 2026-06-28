@@ -101,6 +101,7 @@ const EmployeeFillLogs = () => {
           dailyLogIdRef.current = matchingDaily.id;
           const alreadyDone = new Set(
             Object.values(matchingDaily.logs || {})
+              .filter((entry) => entry.total > 0 && entry.answered >= entry.total)
               .map((entry) => entry.category?.id)
               .filter(Boolean),
           );
@@ -164,6 +165,7 @@ const EmployeeFillLogs = () => {
           dailyLogIdRef.current = latest.id;
           const alreadyDone = new Set(
             Object.values(latest.logs || {})
+              .filter((entry) => entry.total > 0 && entry.answered >= entry.total)
               .map((entry) => entry.category?.id)
               .filter(Boolean),
           );
@@ -506,7 +508,10 @@ const EmployeeFillLogs = () => {
         dailyLogIdRef.current = id;
       }
 
-      const newCompletedIds = new Set([...completedIds, category.id]);
+      const fullyAnswered = categoryQuestions.length > 0 && answeredCount >= categoryQuestions.length;
+      const newCompletedIds = fullyAnswered
+        ? new Set([...completedIds, category.id])
+        : completedIds;
 
       const fillableCategories = categories.filter(
         (c) => (questionsByCategory[c.id] || []).length > 0,
