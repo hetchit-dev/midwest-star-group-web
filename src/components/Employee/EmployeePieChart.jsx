@@ -19,12 +19,12 @@ const EMPTY_COLOR = "#e5e7eb";
 
 const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
-  const { name, value, total } = payload[0].payload;
+  const { name, answered, total } = payload[0].payload;
   return (
     <div className="bg-surface border border-border rounded-md px-3 py-2 text-sm shadow-md">
       <span className="font-medium text-primary-700">{name}:</span>{" "}
       <span className="text-muted-dark">
-        {value}/{total}
+        {answered}/{total}
       </span>
     </div>
   );
@@ -90,13 +90,15 @@ export default function EmployeePieChart({ currentShift = null }) {
           const total =
             counts[c.id] || (matched.length ? matched[0].total || 0 : 0);
           const answered = matched.length ? matched[0].answered || 0 : 0;
-          if (total > 0 && answered >= total) completedCategories += 1;
+          const done = total > 0 && answered >= total;
+          if (done) completedCategories += 1;
           return {
             name: c.title || c.name || `Category ${idx + 1}`,
-            value: answered,
+            value: 1,
+            answered,
             total,
             categoryId: c.id,
-            fill: COLORS[idx % COLORS.length],
+            fill: done ? COLORS[idx % COLORS.length] : EMPTY_COLOR,
           };
         })
         .filter((d) => d.total > 0);
@@ -152,15 +154,11 @@ export default function EmployeePieChart({ currentShift = null }) {
     navigate(`/fill-logs?${params.toString()}`);
   };
 
-  const hasProgress = data.some((d) => d.value > 0);
+  const hasProgress = data.some((d) => d.answered > 0);
   const hasCategories = data.length > 0;
 
-  // Pie data: use real slices when there's progress, otherwise a single gray ring
-  const pieData = hasProgress
-    ? data
-    : hasCategories
-      ? [{ name: "No progress yet", value: 1, total: 0, fill: EMPTY_COLOR }]
-      : [];
+  // All categories are always shown as equal slices; completed ones are colored, rest are gray
+  const pieData = hasCategories ? data : [];
 
   // Shift header — prefer daily log's shift info, fall back to schedule event
   const shiftName =
@@ -303,7 +301,7 @@ export default function EmployeePieChart({ currentShift = null }) {
       {hasCategories && (
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
           {data.map((d) => {
-            const done = d.value >= d.total && d.total > 0;
+            const done = d.answered >= d.total && d.total > 0;
             return (
               <div
                 key={d.categoryId}
@@ -322,7 +320,7 @@ export default function EmployeePieChart({ currentShift = null }) {
                   <div className="text-sm font-medium">{d.name}</div>
                 </div>
                 <div className="text-xs text-muted-dark font-medium">
-                  {d.value}/{d.total}
+                  {d.answered}/{d.total}
                 </div>
               </div>
             );

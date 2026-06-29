@@ -21,6 +21,7 @@ const db = getFirestore(app);
 
 let _isRegistering = false;
 let _isDeleting = false;
+let _isLoggingIn = false;
 
 export const setDeletingFlag = (value) => {
   _isDeleting = value;
@@ -28,7 +29,7 @@ export const setDeletingFlag = (value) => {
 
 export const listenToAuthChanges = () => (dispatch) => {
   onAuthStateChanged(auth, async (firebaseUser) => {
-    if (_isRegistering || _isDeleting) return;
+    if (_isRegistering || _isDeleting || _isLoggingIn) return;
     if (firebaseUser) {
       try {
         const q = query(
@@ -40,6 +41,11 @@ export const listenToAuthChanges = () => (dispatch) => {
           const userData = snapshot.docs[0].data();
           // Allow both admin and user roles
           if (userData.role !== 'admin' && userData.role !== 'user') {
+            await signOut(auth);
+            dispatch(clearUser());
+            return;
+          }
+          if (userData.role === 'user' && userData.isVerified !== true) {
             await signOut(auth);
             dispatch(clearUser());
             return;
@@ -70,6 +76,7 @@ export const listenToAuthChanges = () => (dispatch) => {
 export const loginUserAction = createAsyncThunk(
   'auth/login',
   async ({ email, password }, { rejectWithValue }) => {
+    _isLoggingIn = true;
     try {
       const userCredential = await signInWithEmailAndPassword(
         auth,
@@ -86,14 +93,13 @@ export const loginUserAction = createAsyncThunk(
         return rejectWithValue('User record not found.');
       }
       const userData = querySnapshot.docs[0].data();
-      // Allow both admin and user roles
-      // if (userData.role == "user") {
-      //   await signOut(auth);
-      //   return rejectWithValue("Employee login is not allowed at the moment.");
-      // }
       if (userData.role !== 'admin' && userData.role !== 'user') {
         await signOut(auth);
         return rejectWithValue('You are not authorized to access this portal.');
+      }
+      if (userData.role === 'user' && userData.isVerified !== true) {
+        await signOut(auth);
+        return rejectWithValue('Your account has not been activated yet. Please contact your admin.');
       }
       return {
         uid: user.uid,
@@ -104,6 +110,8 @@ export const loginUserAction = createAsyncThunk(
       };
     } catch {
       return rejectWithValue('Invalid email or password.');
+    } finally {
+      _isLoggingIn = false;
     }
   },
 );
@@ -129,6 +137,7 @@ export const registerUserAction = createAsyncThunk(
         lastname: lastName,
         email: userEmail,
         role: 'user',
+        isVerified: false,
         createdAt: new Date(),
       });
 
