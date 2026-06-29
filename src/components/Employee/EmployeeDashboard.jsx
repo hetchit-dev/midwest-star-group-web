@@ -83,7 +83,7 @@ const EmployeeDashboard = () => {
               where("date", "==", todayString),
             ),
           ),
-          getDocs(collection(db, "categories")),
+          getDocs(collection(db, "user-categories")),
         ]);
 
         setStats((prev) => ({

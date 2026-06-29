@@ -69,7 +69,7 @@ const EmployeeFillLogs = () => {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const cats = await queryDataInCollection(collections.categories);
+      const cats = await queryDataInCollection(collections.userCategories);
       setCategories(cats || []);
 
       const shiftDate      = searchParams.get("shiftDate");

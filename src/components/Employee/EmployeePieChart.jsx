@@ -47,7 +47,7 @@ export default function EmployeePieChart({ currentShift = null }) {
 
     const load = async () => {
       // 1. Fetch categories
-      const cats = await queryDataInCollection(collections.categories);
+      const cats = await queryDataInCollection(collections.userCategories);
       const categoriesList = cats || [];
 
       // 2. Fetch question counts per category
