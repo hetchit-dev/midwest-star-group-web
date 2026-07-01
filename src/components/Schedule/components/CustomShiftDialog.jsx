@@ -11,7 +11,7 @@ const getNowRounded = () => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
-const getTodayStr = () => new Date().toISOString().split('T')[0];
+const getTodayStr = () => new Date().toLocaleDateString('en-CA');
 
 const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
   const [date, setDate] = useState(getTodayStr());
@@ -157,7 +157,8 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
               </p>
 
               <p>
-                <span className="font-medium">Time:</span> {startTime} -{' '}
+                <span className="font-medium">Time:</span>{' '}
+                {startTime ? moment(startTime, 'HH:mm').format('h:mm A') : ''} –{' '}
                 {calculateEndTime()}
               </p>
 

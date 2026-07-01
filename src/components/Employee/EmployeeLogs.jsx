@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,13 +10,13 @@ import {
   FileText,
   AlertCircle,
   Pencil,
-} from "lucide-react";
-import { Card, CardContent } from "../../ui/Card";
-import { Button } from "../../ui/Button";
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/Popover";
-import { Calendar } from "../../ui/Calendar";
-import PageHeader from "../../ui/PageHeader";
-import { useSelector } from "react-redux";
+} from 'lucide-react';
+import { Card, CardContent } from '../../ui/Card';
+import { Button } from '../../ui/Button';
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui/Popover';
+import { Calendar } from '../../ui/Calendar';
+import PageHeader from '../../ui/PageHeader';
+import { useSelector } from 'react-redux';
 import {
   collection,
   doc,
@@ -26,35 +26,42 @@ import {
   query,
   where,
   getFirestore,
-} from "firebase/firestore";
-import { app } from "../../../firebase-config";
+} from 'firebase/firestore';
+import { app } from '../../../firebase-config';
 
 const db = getFirestore(app);
 
 function parseShiftDateTime(date, timeString) {
   if (!date || !timeString) return null;
-  const [y, m, d] = date.split("-").map(Number);
+  const [y, m, d] = date.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   const str = timeString.trim();
-  if (str.includes(" ")) {
-    const [time, modifier] = str.split(" ");
-    let [hours, minutes] = time.split(":").map(Number);
-    const mod = modifier.toUpperCase();
-    if (mod === "PM" && hours !== 12) hours += 12;
-    if (mod === "AM" && hours === 12) hours = 0;
-    dt.setHours(hours, minutes, 0, 0);
-  } else if (str.includes(":")) {
-    const [hours, minutes] = str.split(":").map(Number);
-    dt.setHours(hours, minutes, 0, 0);
+
+  // "9:00 AM", "9 AM", "9:00 am", "9 pm"
+  const match12 = str.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+  // "09:00", "17:00"
+  const match24 = str.match(/^(\d{1,2}):(\d{2})$/);
+
+  if (match12) {
+    let h = parseInt(match12[1], 10);
+    const min = match12[2] ? parseInt(match12[2], 10) : 0;
+    const mod = match12[3].toUpperCase();
+    if (mod === 'PM' && h !== 12) h += 12;
+    if (mod === 'AM' && h === 12) h = 0;
+    dt.setHours(h, min, 0, 0);
+  } else if (match24) {
+    dt.setHours(parseInt(match24[1], 10), parseInt(match24[2], 10), 0, 0);
+  } else {
+    return null;
   }
   return dt;
 }
 
-function shiftCanEdit(shiftDate, shiftEndTime) {
-  const today = new Date().toLocaleDateString("en-CA");
-  if (!shiftDate || shiftDate !== today) return false;
-  if (!shiftEndTime) return true; // today, no end time recorded
-  const end = parseShiftDateTime(shiftDate, shiftEndTime);
+function shiftCanEdit(isViewingToday, shiftEndTime) {
+  if (!isViewingToday) return false;
+  if (!shiftEndTime) return true;
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const end = parseShiftDateTime(todayStr, shiftEndTime);
   return end ? end > new Date() : true;
 }
 
@@ -68,19 +75,19 @@ const EmployeeLogs = () => {
 
   useEffect(() => {
     if (!user?.uid) {
-      setLoading(false);
+      queueMicrotask(() => setLoading(false));
       return;
     }
 
-    setLoading(true);
-    const selectedDateStr = selectedDate.toLocaleDateString("en-CA");
+    queueMicrotask(() => setLoading(true));
+    const selectedDateStr = selectedDate.toLocaleDateString('en-CA');
     let cancelled = false;
 
     // Primary source: user-daily-logs.
     // Deleting a daily-log doc immediately removes all its categories from this view.
     const q = query(
-      collection(db, "user-daily-logs"),
-      where("userId", "==", user.uid),
+      collection(db, 'user-daily-logs'),
+      where('userId', '==', user.uid),
     );
 
     const unsubscribe = onSnapshot(
@@ -112,11 +119,11 @@ const EmployeeLogs = () => {
           const basic = categoryEntries.map(({ logId, daily, summary }) => ({
             id: logId,
             categoryId: summary.category?.id,
-            categoryTitle: summary.category?.title || "Category",
+            categoryTitle: summary.category?.title || 'Category',
             shiftDate: daily.shift?.date,
             shiftStartTime: daily.shift?.start,
-            shiftEndTime: daily.shift?.end || "",
-            shiftName: daily.shift?.name || "",
+            shiftEndTime: daily.shift?.end || '',
+            shiftName: daily.shift?.name || '',
             answered: summary.answered ?? 0,
             total: summary.total ?? 0,
             logs: null,
@@ -137,7 +144,7 @@ const EmployeeLogs = () => {
 
               // Fetch the individual user-logs doc for Q&A answers
               try {
-                const logSnap = await getDoc(doc(db, "user-logs", logId));
+                const logSnap = await getDoc(doc(db, 'user-logs', logId));
                 if (logSnap.exists()) {
                   const d = logSnap.data();
                   qnaLogs = d.logs ?? null;
@@ -155,8 +162,8 @@ const EmployeeLogs = () => {
                 try {
                   const qSnap = await getDocs(
                     query(
-                      collection(db, "questions"),
-                      where("categoryId", "==", catId),
+                      collection(db, 'questions'),
+                      where('categoryId', '==', catId),
                     ),
                   );
                   if (qSnap.size > 0) total = qSnap.size;
@@ -168,11 +175,11 @@ const EmployeeLogs = () => {
               return {
                 id: logId,
                 categoryId: catId,
-                categoryTitle: summary.category?.title || "Category",
+                categoryTitle: summary.category?.title || 'Category',
                 shiftDate: daily.shift?.date,
                 shiftStartTime: daily.shift?.start,
-                shiftEndTime: daily.shift?.end || "",
-                shiftName: daily.shift?.name || "",
+                shiftEndTime: daily.shift?.end || '',
+                shiftName: daily.shift?.name || '',
                 answered,
                 total,
                 logs: qnaLogs,
@@ -192,8 +199,8 @@ const EmployeeLogs = () => {
             try {
               const mediaSnap = await getDocs(
                 query(
-                  collection(db, "media-storage"),
-                  where("logId", "in", logIds),
+                  collection(db, 'media-storage'),
+                  where('logId', 'in', logIds),
                 ),
               );
               const grouped = {};
@@ -208,11 +215,11 @@ const EmployeeLogs = () => {
             }
           }
         } catch (err) {
-          console.error("Error enriching logs:", err);
+          console.error('Error enriching logs:', err);
         }
       },
       (error) => {
-        console.error("Error fetching daily logs:", error);
+        console.error('Error fetching daily logs:', error);
         if (!cancelled) {
           setLogs([]);
           setLoading(false);
@@ -226,8 +233,7 @@ const EmployeeLogs = () => {
     };
   }, [selectedDate, user?.uid]);
 
-  const isFullyAnswered = (log) =>
-    log.total > 0 && log.answered >= log.total;
+  const isFullyAnswered = (log) => log.total > 0 && log.answered >= log.total;
 
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
@@ -257,11 +263,11 @@ const EmployeeLogs = () => {
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="gap-2 min-w-max">
                     <CalendarDays className="w-4 h-4" />
-                    {selectedDate.toLocaleDateString("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
+                    {selectedDate.toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
                     })}
                   </Button>
                 </PopoverTrigger>
@@ -304,7 +310,7 @@ const EmployeeLogs = () => {
       {!loading && logs.length > 0 && (
         <div className="flex items-center gap-3 mb-4 text-sm text-muted-dark">
           <span className="font-medium text-primary-700">
-            {logs.length} categor{logs.length !== 1 ? "ies" : "y"} logged
+            {logs.length} categor{logs.length !== 1 ? 'ies' : 'y'} logged
           </span>
           <span>·</span>
           <span>{logs.filter(isFullyAnswered).length} fully completed</span>
@@ -332,13 +338,11 @@ const EmployeeLogs = () => {
           {logs.map((log) => {
             const done = isFullyAnswered(log);
             const pct =
-              log.total > 0
-                ? Math.round((log.answered / log.total) * 100)
-                : 0;
+              log.total > 0 ? Math.round((log.answered / log.total) * 100) : 0;
             const submittedAt = log.createdAt
-              ? new Date(log.createdAt).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
+              ? new Date(log.createdAt).toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: '2-digit',
                 })
               : null;
 
@@ -347,8 +351,8 @@ const EmployeeLogs = () => {
                 key={log.id}
                 className={`border transition-shadow ${
                   done
-                    ? "border-green-200 bg-green-50"
-                    : "border-border bg-surface"
+                    ? 'border-green-200 bg-green-50'
+                    : 'border-border bg-surface'
                 }`}
               >
                 <CardContent className="p-4">
@@ -367,22 +371,18 @@ const EmployeeLogs = () => {
                     <div className="flex-1 min-w-0">
                       {/* Category title */}
                       <p
-                        className={`font-semibold truncate ${done ? "text-green-800" : "text-primary-700"}`}
+                        className={`font-semibold truncate ${done ? 'text-green-800' : 'text-primary-700'}`}
                       >
-                        {log.categoryTitle || "Log"}
+                        {log.categoryTitle || 'Log'}
                       </p>
 
                       {/* Shift + time */}
                       <div className="flex flex-wrap gap-x-3 mt-0.5 text-xs text-muted-dark">
-                        {log.shiftDate && (
-                          <span>Shift: {log.shiftDate}</span>
-                        )}
+                        {log.shiftDate && <span>Shift: {log.shiftDate}</span>}
                         {log.shiftStartTime && (
                           <span>Start: {log.shiftStartTime}</span>
                         )}
-                        {submittedAt && (
-                          <span>Submitted: {submittedAt}</span>
-                        )}
+                        {submittedAt && <span>Submitted: {submittedAt}</span>}
                       </div>
 
                       {/* Progress bar */}
@@ -396,7 +396,7 @@ const EmployeeLogs = () => {
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-border overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all ${done ? "bg-green-500" : "bg-primary-400"}`}
+                              className={`h-full rounded-full transition-all ${done ? 'bg-green-500' : 'bg-primary-400'}`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -419,13 +419,16 @@ const EmployeeLogs = () => {
 
                               if (isMedia) {
                                 const images = logMedia.filter((m) =>
-                                  m.fileType?.startsWith("image/"),
+                                  m.fileType?.startsWith('image/'),
                                 );
                                 const files = logMedia.filter(
-                                  (m) => !m.fileType?.startsWith("image/"),
+                                  (m) => !m.fileType?.startsWith('image/'),
                                 );
                                 return (
-                                  <div key={entry.question?.id} className="mt-1">
+                                  <div
+                                    key={entry.question?.id}
+                                    className="mt-1"
+                                  >
                                     <div className="flex items-center gap-1.5 text-xs mb-1.5">
                                       <FileText className="w-3 h-3 shrink-0 text-muted-dark" />
                                       <span className="text-muted-dark font-medium">
@@ -467,7 +470,9 @@ const EmployeeLogs = () => {
                                             className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-primary-50 border border-primary-200 text-xs text-primary-700 hover:bg-primary-100 transition-colors"
                                           >
                                             <FileText className="w-3 h-3 shrink-0" />
-                                            <span className="truncate">{m.fileName}</span>
+                                            <span className="truncate">
+                                              {m.fileName}
+                                            </span>
                                           </a>
                                         ))}
                                       </div>
@@ -480,10 +485,10 @@ const EmployeeLogs = () => {
                                 ? ans.length > 0
                                 : ans !== undefined &&
                                   ans !== null &&
-                                  String(ans).trim() !== "";
+                                  String(ans).trim() !== '';
                               const displayAnswer = Array.isArray(ans)
-                                ? ans.join(", ")
-                                : String(ans ?? "");
+                                ? ans.join(', ')
+                                : String(ans ?? '');
 
                               return (
                                 <div
@@ -497,11 +502,11 @@ const EmployeeLogs = () => {
                                   <span
                                     className={
                                       hasAnswer
-                                        ? "text-primary-800"
-                                        : "text-muted-dark italic"
+                                        ? 'text-primary-800'
+                                        : 'text-muted-dark italic'
                                     }
                                   >
-                                    {hasAnswer ? displayAnswer : "Not answered"}
+                                    {hasAnswer ? displayAnswer : 'Not answered'}
                                   </span>
                                 </div>
                               );
@@ -514,25 +519,30 @@ const EmployeeLogs = () => {
                     <span
                       className={`shrink-0 text-xs font-medium px-2 py-1 rounded-full ${
                         done
-                          ? "bg-green-600 text-white"
-                          : "bg-yellow-100 text-yellow-700"
+                          ? 'bg-green-600 text-white'
+                          : 'bg-yellow-100 text-yellow-700'
                       }`}
                     >
-                      {done ? "Done" : `${pct}%`}
+                      {done ? 'Done' : `${pct}%`}
                     </span>
                   </div>
 
                   {/* Edit button — only while shift is ongoing */}
-                  {shiftCanEdit(log.shiftDate, log.shiftEndTime) && (
+                  {shiftCanEdit(isToday, log.shiftEndTime) && (
                     <div className="mt-3 pt-3 border-t border-border flex justify-end">
                       <button
                         onClick={() => {
                           const params = new URLSearchParams();
-                          if (log.shiftDate) params.set("shiftDate", log.shiftDate);
-                          if (log.shiftStartTime) params.set("shiftStartTime", log.shiftStartTime);
-                          if (log.shiftEndTime) params.set("shiftEndTime", log.shiftEndTime);
-                          if (log.shiftName) params.set("shiftName", log.shiftName);
-                          if (log.categoryId) params.set("categoryId", log.categoryId);
+                          if (log.shiftDate)
+                            params.set('shiftDate', log.shiftDate);
+                          if (log.shiftStartTime)
+                            params.set('shiftStartTime', log.shiftStartTime);
+                          if (log.shiftEndTime)
+                            params.set('shiftEndTime', log.shiftEndTime);
+                          if (log.shiftName)
+                            params.set('shiftName', log.shiftName);
+                          if (log.categoryId)
+                            params.set('categoryId', log.categoryId);
                           navigate(`/fill-logs?${params.toString()}`);
                         }}
                         className="flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:text-primary-800 transition-colors"

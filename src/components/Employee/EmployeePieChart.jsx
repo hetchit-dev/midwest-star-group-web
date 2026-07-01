@@ -160,30 +160,19 @@ export default function EmployeePieChart({ currentShift = null }) {
   // All categories are always shown as equal slices; completed ones are colored, rest are gray
   const pieData = hasCategories ? data : [];
 
-  // Shift header — prefer daily log's shift info, fall back to schedule event
+  // Shift header — format from Date objects (same as ShiftBanner) for consistent display
+  const fmtTime = (d) =>
+    d instanceof Date && !isNaN(d)
+      ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      : "";
+
   const shiftName =
-    dailyLog?.shift?.name ||
     currentShift?.shift?.name ||
     currentShift?.title ||
+    dailyLog?.shift?.name ||
     "";
-  const shiftStart =
-    dailyLog?.shift?.start ||
-    currentShift?.shift?.start ||
-    (currentShift?.start
-      ? currentShift.start.toLocaleTimeString("en-US", {
-          hour: "numeric",
-          minute: "2-digit",
-        })
-      : "");
-  const shiftEnd =
-    dailyLog?.shift?.end ||
-    currentShift?.shift?.end ||
-    (currentShift?.end
-      ? currentShift.end.toLocaleTimeString("en-US", {
-          hour: "numeric",
-          minute: "2-digit",
-        })
-      : "");
+  const shiftStart = currentShift?.start ? fmtTime(currentShift.start) : (dailyLog?.shift?.start || "");
+  const shiftEnd   = currentShift?.end   ? fmtTime(currentShift.end)   : (dailyLog?.shift?.end   || "");
 
   // currentShift.start is a Date object set by EmployeeDashboard
   const shiftNotStarted = currentShift && currentShift.start > new Date();

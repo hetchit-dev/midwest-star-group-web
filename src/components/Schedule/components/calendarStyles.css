@@ -3,18 +3,29 @@
 }
 
 .rbc-event {
-  background-color: none !important;
-  border: none !important;
+  background-color: transparent;
+  border: none;
+  padding: 0 !important;
 }
 .rbc-event:focus {
   outline: 2px solid var(--color-primary-500) !important;
 }
 
-/* Let Tailwind control event color */
+/* Let inline styles from eventStyleGetter control color/border */
 .rbc-event-content {
   height: 100%;
   font-size: 11px;
   line-height: 1.2;
+}
+
+/* Spacing between stacked events in month view */
+.rbc-row-segment {
+  padding: 0 2px 2px !important;
+}
+
+/* Ensure overlapping events don't visually bleed into each other */
+.rbc-month-row .rbc-event {
+  box-sizing: border-box;
 }
 
 .rbc-event:hover {

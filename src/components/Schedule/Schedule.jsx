@@ -96,8 +96,8 @@ const Schedule = () => {
 
     const style = {
       backgroundColor: activeTheme.bg,
-      borderLeft: `4px solid ${activeTheme.border}`, // Adds a nice vertical "accent" bar
-      borderTop: `1px solid ${activeTheme.border}33`, // Light top border
+      borderLeft: `4px solid ${activeTheme.border}`,
+      borderTop: `1px solid ${activeTheme.border}33`,
       borderRight: `1px solid ${activeTheme.border}33`,
       borderBottom: `1px solid ${activeTheme.border}33`,
       borderRadius: '4px',
@@ -105,12 +105,11 @@ const Schedule = () => {
       display: 'block',
       fontSize: '0.75rem',
       fontWeight: '600',
-      padding: '2px 4px',
-      height: '100%',
-      boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
       opacity: isPast ? 0.6 : 1,
       pointerEvents: isPast ? 'none' : 'auto',
       cursor: isPast ? 'not-allowed' : 'pointer',
+      overflow: 'hidden',
     };
 
     return {

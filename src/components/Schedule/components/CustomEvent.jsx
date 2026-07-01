@@ -6,18 +6,16 @@ const normalizeTime = (timeStr) => {
 };
 
 const CustomEvent = ({ event }) => {
-  const start = normalizeTime(event.shift.start);
-  const end = normalizeTime(event.shift.end);
+  const start = normalizeTime(event.shift?.start);
+  const end = normalizeTime(event.shift?.end);
   let label = 'Default';
   if (event.type === 'modified') label = 'Modified';
   if (event.type === 'custom') label = 'Custom';
   return (
-    <div className="text-xs">
-      <div className="font-semibold text-[8px] sm:text-xs">{label}</div>
-
-      <div className="flex flex-col sm:flex-row md:flex-col text-[7px] sm:text-xs">
-        <span>{start} - </span>
-        <span>{end}</span>
+    <div className="px-1 py-0.5 leading-none overflow-hidden">
+      <div className="font-semibold text-[8px] sm:text-[10px] truncate">{label}</div>
+      <div className="text-[7px] sm:text-[9px] truncate whitespace-nowrap">
+        {start}–{end}
       </div>
     </div>
   );
