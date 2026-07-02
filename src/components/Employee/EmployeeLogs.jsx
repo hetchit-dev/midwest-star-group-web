@@ -57,12 +57,22 @@ function parseShiftDateTime(date, timeString) {
   return dt;
 }
 
-function shiftCanEdit(isViewingToday, shiftEndTime) {
+function shiftCanEdit(isViewingToday, shiftStartTime, shiftEndTime) {
   if (!isViewingToday) return false;
-  if (!shiftEndTime) return true;
-  const todayStr = new Date().toLocaleDateString('en-CA');
-  const end = parseShiftDateTime(todayStr, shiftEndTime);
-  return end ? end > new Date() : true;
+  const now = new Date();
+  const todayStr = now.toLocaleDateString('en-CA');
+
+  const start = shiftStartTime ? parseShiftDateTime(todayStr, shiftStartTime) : null;
+  let end = shiftEndTime ? parseShiftDateTime(todayStr, shiftEndTime) : null;
+
+  // Overnight shift: end is before start on the same calendar day → push end to next day
+  if (start && end && end <= start) {
+    end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+  }
+
+  if (start && now < start) return false;
+  if (end && now >= end) return false;
+  return true;
 }
 
 const EmployeeLogs = () => {
@@ -528,7 +538,7 @@ const EmployeeLogs = () => {
                   </div>
 
                   {/* Edit button — only while shift is ongoing */}
-                  {shiftCanEdit(isToday, log.shiftEndTime) && (
+                  {shiftCanEdit(isToday, log.shiftStartTime, log.shiftEndTime) && (
                     <div className="mt-3 pt-3 border-t border-border flex justify-end">
                       <button
                         onClick={() => {
