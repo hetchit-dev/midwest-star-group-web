@@ -6,6 +6,7 @@
       rel="icon"
       type="image/svg+xml"
       href="/midwest-star-group-logo-square.png"
+      id="favicon"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1e3a5f" />
@@ -15,9 +16,33 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="MSG" />
-    <link rel="apple-touch-icon" href="/midwest-star-group-logo-square.png" />
+    <link rel="apple-touch-icon" href="/midwest-star-group-logo-square.png" id="apple-icon" />
     <link rel="manifest" href="/manifest.json" />
     <title>Midwest Star Group Web</title>
+    <script>
+      // Set page title and icons based on environment
+      const isDev =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "midwest-star-group-web-dev.vercel.app";
+      const devIcon = "/midwest-star-group-logo-square-dev.png";
+      const prodIcon = "/midwest-star-group-logo-square.png";
+
+      document.title = isDev
+        ? "Midwest Star Group (Dev)"
+        : "Midwest Star Group";
+
+      // Update favicon
+      const favicon = document.getElementById("favicon");
+      if (favicon) {
+        favicon.href = isDev ? devIcon : prodIcon;
+      }
+
+      // Update apple-touch-icon
+      const appleIcon = document.getElementById("apple-icon");
+      if (appleIcon) {
+        appleIcon.href = isDev ? devIcon : prodIcon;
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
