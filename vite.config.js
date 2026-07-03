@@ -16,12 +16,12 @@ function dynamicManifest() {
       // Update app name based on environment
       if (isDev) {
         manifest.name = "Midwest Star Group (Dev)";
-        manifest.short_name = "MSG Dev";
+        manifest.short_name = "Midwest Star Group (Dev)";
         // Update icon to dev version
         manifest.icons[0].src = "/midwest-star-group-logo-square-dev.png";
       } else {
         manifest.name = "Midwest Star Group";
-        manifest.short_name = "MSG";
+        manifest.short_name = "Midwest Star Group";
         // Use prod icon
         manifest.icons[0].src = "/midwest-star-group-logo-square.png";
       }
