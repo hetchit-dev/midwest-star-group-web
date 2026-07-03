@@ -147,3 +147,6 @@ The app is configured as a Progressive Web App with:
 ## License
 
 Private project for Midwest Star Group.
+Managed By,
+
+- Hetchit Team - Hetchit Solutions
