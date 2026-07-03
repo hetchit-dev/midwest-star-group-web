@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "midwest-star-group-web-dev",
+    "dev": "midwest-star-group-web-dev",
+    "prod": "midwest-start-group"
+  }
+}
