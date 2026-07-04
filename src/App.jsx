@@ -4,6 +4,7 @@ import SideBar from "./components/SideBar";
 import Body from "./components/Body";
 import Dashboard from "./components/Dashboard/Dashboard";
 import Schedule from "./components/Schedule/Schedule";
+import Scheduler from "./components/Scheduler";
 import Categories from "./components/Categories/Categories";
 import Login from "./components/Login";
 import Register from "./components//Register";
@@ -78,6 +79,7 @@ function App() {
               <>
                 <Route index element={<Dashboard />} />
                 <Route path="schedule" element={<Schedule />} />
+                <Route path="scheduler" element={<Scheduler />} />
                 <Route path="categories" element={<Categories />} />
                 <Route path="logs" element={<UserLogsSummary />} />
                 <Route path="logs/:logId" element={<UserLogDetail />} />

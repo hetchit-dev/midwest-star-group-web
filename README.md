@@ -96,6 +96,31 @@ firebase deploy --only functions
 - Firebase project must be on **Blaze (pay-as-you-go)** plan
 - Required APIs: Cloud Functions, Cloud Build, Artifact Registry, Cloud Scheduler, Eventarc, Pub/Sub, Cloud Run
 
+### Dynamic Schedule Configuration
+
+The scheduled functions now read their run time from Firestore instead of using a hard-coded cron string.
+
+Create or update the Firestore document:
+
+- Collection: `app-config`
+- Document ID: `schedule`
+
+Example fields:
+
+```json
+{
+  "cron": "20 17 * * *",
+  "scheduledTime": "17:20",
+  "timeZone": "America/Toronto"
+}
+```
+
+Notes:
+
+- `scheduledTime` takes priority if present.
+- The functions poll every 5 minutes and only execute once per day at the configured time.
+- If the document is missing, the default schedule is used.
+
 ## Project Structure
 
 ```

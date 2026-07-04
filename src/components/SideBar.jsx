@@ -3,6 +3,7 @@ import {
   Truck,
   LayoutDashboard,
   Calendar,
+  Clock,
   Menu,
   X,
   FolderKanban,
@@ -18,9 +19,9 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getAuth, signOut } from "firebase/auth";
 import { clearUser } from "../store/authSlice";
-import { app } from "../../firebase-config";
 import NotificationBell from "./NotificationBell";
 import { useAddToHomeScreen } from "../context/AddToHomeScreenContext";
+import { app } from "../../firebase-config";
 
 const SideBar = () => {
   const auth = getAuth(app);
@@ -39,6 +40,7 @@ const SideBar = () => {
     { path: "/employees", label: "Employees", icon: Users },
     { path: "/categories", label: "Categories", icon: FolderKanban },
     { path: "/schedule", label: "Schedule", icon: Calendar },
+    { path: "/scheduler", label: "Scheduler", icon: Clock },
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/trainings", label: "Trainings", icon: GraduationCap },
   ];
