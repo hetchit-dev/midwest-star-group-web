@@ -317,7 +317,7 @@ const CalendarContainer = ({
         delete newUpdatedShifts[dateKey];
       }
     } else {
-      newUpdatedShifts[dateKey] = [];
+      newUpdatedShifts[dateKey] = [{ type: "cancelled" }];
     }
 
     const success = await addUpdateEmployeeSchedule(

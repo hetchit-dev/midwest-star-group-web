@@ -89,9 +89,11 @@ export const buildScheduleEvents = ({
     const [y, m, d] = dateString.split('-').map(Number);
     if (y === year && m - 1 === month) {
       const date = new Date(y, m - 1, d);
-      shifts.forEach((shift) => {
-        events.push(makeEvent(date, shift, shift.name || 'Modified Shift', shift.type || 'modified'));
-      });
+      shifts
+        .filter((shift) => shift.type !== 'cancelled')
+        .forEach((shift) => {
+          events.push(makeEvent(date, shift, shift.name || 'Modified Shift', shift.type || 'modified'));
+        });
     }
   });
 
