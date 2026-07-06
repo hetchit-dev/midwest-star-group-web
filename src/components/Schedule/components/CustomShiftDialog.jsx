@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import SelectTime from '../../Dashboard/components/SelectTime';
+import SelectDate from '../../Dashboard/components/SelectDate';
 import moment from 'moment';
+import { toDateKey } from '../../../utils/dateUtils';
 
 const getNowRounded = () => {
   const now = new Date();
@@ -11,14 +14,23 @@ const getNowRounded = () => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
-const getTodayStr = () => new Date().toLocaleDateString('en-CA');
+const getTodayStr = () => toDateKey(new Date());
 
-const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
+const CustomShiftDialog = ({
+  open,
+  onOpenChange,
+  employee,
+  onSave,
+  todayIsLocked = false,
+  getShiftsForDate,
+}) => {
   const [date, setDate] = useState(getTodayStr());
   const [startTime, setStartTime] = useState(getNowRounded());
   const [duration, setDuration] = useState(8);
+  const [overlapError, setOverlapError] = useState('');
 
   const isToday = date === getTodayStr();
+  const isDateLocked = todayIsLocked && isToday;
 
   const calculateEndTime = () => {
     if (!startTime) return '';
@@ -31,10 +43,10 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
     return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
   };
 
-  const handleDateChange = (e) => {
-    const selected = e.target.value;
+  const handleDateChange = (selected) => {
     const today = getTodayStr();
     if (selected < today) return;
+    setOverlapError('');
     setDate(selected);
     // If switching to today and current start is in the past, snap forward
     if (selected === today) {
@@ -44,6 +56,7 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
   };
 
   const handleSave = () => {
+    setOverlapError('');
     const today = getTodayStr();
 
     if (!date) {
@@ -59,6 +72,26 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
     if (date === today && startTime < getNowRounded()) {
       alert('Start time cannot be in the past.');
       return;
+    }
+
+    if (typeof getShiftsForDate === 'function') {
+      const [y, m, d] = date.split('-').map(Number);
+      const [hh, mm] = startTime.split(':').map(Number);
+      const newStart = new Date(y, m - 1, d, hh, mm, 0, 0);
+      const newEnd = new Date(newStart.getTime() + Number(duration) * 60 * 60 * 1000);
+
+      const overlaps = getShiftsForDate(date).some((existing) => {
+        const existingStart = new Date(existing.start);
+        const existingEnd = new Date(existing.end);
+        return newStart < existingEnd && newEnd > existingStart;
+      });
+
+      if (overlaps) {
+        setOverlapError(
+          'This shift overlaps with an existing shift for this employee. Please choose a different time.',
+        );
+        return;
+      }
     }
 
     const formattedStart = moment(startTime, 'HH:mm').format('hh:mm A');
@@ -77,6 +110,11 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
     setDuration(8);
   };
 
+  const handleClose = () => {
+    setOverlapError('');
+    onOpenChange(false);
+  };
+
   if (!open) return null;
 
   return (
@@ -84,7 +122,7 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
       <div className="bg-surface w-full max-w-lg rounded-xl shadow-xl border border-border p-6 relative">
         {/* Close Button */}
         <button
-          onClick={() => onOpenChange(false)}
+          onClick={handleClose}
           className="absolute top-3 right-3 text-muted-dark hover:text-primary-700 text-xl"
         >
           ×
@@ -106,13 +144,7 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
             <label className="block mb-2 font-medium text-primary-700">
               Select Date
             </label>
-            <input
-              type="date"
-              value={date}
-              min={getTodayStr()}
-              onChange={handleDateChange}
-              className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
-            />
+            <SelectDate value={date} onChange={handleDateChange} min={getTodayStr()} />
           </div>
 
           {/* Start Time */}
@@ -122,7 +154,10 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
             </label>
             <SelectTime
               value={startTime}
-              onChange={setStartTime}
+              onChange={(value) => {
+                setOverlapError('');
+                setStartTime(value);
+              }}
               minTime={isToday ? getNowRounded() : undefined}
             />
           </div>
@@ -137,7 +172,10 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
               min={1}
               max={24}
               value={duration}
-              onChange={(e) => setDuration(Number(e.target.value))}
+              onChange={(e) => {
+                setOverlapError('');
+                setDuration(Number(e.target.value));
+              }}
               className="w-full px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
             />
           </div>
@@ -168,10 +206,25 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
             </div>
           </div>
 
+          {/* Live-shift lock notice */}
+          {isDateLocked && (
+            <div className="px-4 py-2.5 rounded-lg bg-amber-50 border border-amber-300 text-sm text-amber-800 font-medium">
+              A shift is currently live for this employee. Custom shifts cannot be added for today while a shift is ongoing.
+            </div>
+          )}
+
+          {/* Overlap error */}
+          {overlapError && (
+            <div className="flex items-center gap-3 p-3 rounded-md bg-red-50 border border-danger">
+              <AlertCircle className="w-5 h-5 text-danger shrink-0" />
+              <p className="text-sm text-danger">{overlapError}</p>
+            </div>
+          )}
+
           {/* Footer */}
           <div className="flex justify-end gap-3 pt-2">
             <button
-              onClick={() => onOpenChange(false)}
+              onClick={handleClose}
               className="px-4 py-2 rounded-md border border-border text-muted-dark hover:bg-muted"
             >
               Cancel
@@ -179,7 +232,10 @@ const CustomShiftDialog = ({ open, onOpenChange, employee, onSave }) => {
 
             <button
               onClick={handleSave}
-              className="px-4 py-2 rounded-md bg-primary-200 text-primary-700 hover:bg-primary-300"
+              disabled={isDateLocked}
+              className={`px-4 py-2 rounded-md bg-primary-200 text-primary-700 transition-opacity ${
+                isDateLocked ? 'opacity-40 cursor-not-allowed' : 'hover:bg-primary-300'
+              }`}
             >
               Add Custom Shift
             </button>

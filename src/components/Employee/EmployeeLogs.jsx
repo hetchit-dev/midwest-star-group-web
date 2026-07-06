@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { toDateKey } from '../../utils/dateUtils';
 import {
   ChevronLeft,
   ChevronRight,
@@ -60,7 +61,7 @@ function parseShiftDateTime(date, timeString) {
 function shiftCanEdit(isViewingToday, shiftStartTime, shiftEndTime) {
   if (!isViewingToday) return false;
   const now = new Date();
-  const todayStr = now.toLocaleDateString('en-CA');
+  const todayStr = toDateKey(now);
 
   const start = shiftStartTime ? parseShiftDateTime(todayStr, shiftStartTime) : null;
   let end = shiftEndTime ? parseShiftDateTime(todayStr, shiftEndTime) : null;
@@ -90,7 +91,7 @@ const EmployeeLogs = () => {
     }
 
     queueMicrotask(() => setLoading(true));
-    const selectedDateStr = selectedDate.toLocaleDateString('en-CA');
+    const selectedDateStr = toDateKey(selectedDate);
     let cancelled = false;
 
     // Primary source: user-daily-logs.

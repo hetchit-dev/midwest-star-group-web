@@ -1,3 +1,5 @@
+import { toDateKey } from '../../../utils/dateUtils';
+
 export const buildScheduleEvents = ({
   defaultShifts = {},
   updatedShifts = {},
@@ -68,11 +70,17 @@ export const buildScheduleEvents = ({
       const date = new Date(year, month, day);
 
       if (date.getDay() === weekdayNumber) {
-        const isoDate = date.toLocaleDateString('en-CA');
+        const isoDate = toDateKey(date);
 
-        if (!updatedShifts[isoDate]) {
-          events.push(makeEvent(date, shift, 'Shift', 'default'));
-        }
+        const dayUpdated = updatedShifts[isoDate];
+        // [] means the day was explicitly cancelled
+        const isCancelled = Array.isArray(dayUpdated) && dayUpdated.length === 0;
+        // A 'modified' entry replaces the default; 'custom' entries sit alongside it
+        const hasModification = Array.isArray(dayUpdated) && dayUpdated.some((s) => s.type !== 'custom');
+
+        if (isCancelled || hasModification) continue;
+
+        events.push(makeEvent(date, shift, 'Shift', 'default'));
       }
     }
   });

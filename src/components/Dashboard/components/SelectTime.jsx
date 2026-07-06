@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 const MINUTES = ['00', '15', '30', '45'];
 
@@ -9,7 +10,47 @@ const to24h = (h12, period) => {
   return h;
 };
 
+const TimeDropdown = ({ options, selected, onSelect, open, onToggle, onClose }) => (
+  <div className="relative">
+    <button
+      type="button"
+      onClick={onToggle}
+      onBlur={() => setTimeout(onClose, 150)}
+      className="w-full flex items-center justify-between gap-1 px-3 py-2 border border-border rounded-lg bg-surface text-sm text-primary-700 outline-none hover:border-primary-300 focus:ring-2 focus:ring-primary-500 transition-colors"
+    >
+      <span>{selected}</span>
+      <ChevronDown
+        className="w-4 h-4 text-muted-dark shrink-0 transition-transform"
+        style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
+      />
+    </button>
+    {open && (
+      <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-surface shadow-lg overflow-y-auto max-h-48">
+        {options.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => {
+              onSelect(opt);
+              onClose();
+            }}
+            className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+              opt === selected
+                ? 'bg-primary-50 text-primary-700 font-semibold'
+                : 'text-muted-dark hover:bg-primary-50'
+            }`}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
 const SelectTime = ({ value = '09:00', onChange, minTime }) => {
+  const [openDropdown, setOpenDropdown] = useState(null);
+
   const [h, m] = value.split(':').map(Number);
   const period = h >= 12 ? 'PM' : 'AM';
   const hour12 = h % 12 === 0 ? 12 : h % 12;
@@ -76,46 +117,44 @@ const SelectTime = ({ value = '09:00', onChange, minTime }) => {
       ? validMinutes[0]
       : minute;
 
+  const closeDropdown = () => setOpenDropdown(null);
+
+  const periodOptions = [
+    ...(amHours.length > 0 ? ['AM'] : []),
+    ...(pmHours.length > 0 ? ['PM'] : []),
+  ];
+
   return (
     <div className="grid grid-cols-3 gap-2">
       {/* Hour */}
-      <select
-        value={displayHour}
-        onChange={(e) => updateTime(e.target.value, displayMinute, period)}
-        className="px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500"
-      >
-        {hoursForPeriod.map((h) => {
-          const hStr = h.toString().padStart(2, '0');
-          return (
-            <option key={hStr} value={hStr}>
-              {hStr}
-            </option>
-          );
-        })}
-      </select>
+      <TimeDropdown
+        options={hoursForPeriod.map((hr) => hr.toString().padStart(2, '0'))}
+        selected={displayHour}
+        onSelect={(hr) => updateTime(hr, displayMinute, period)}
+        open={openDropdown === 'hour'}
+        onToggle={() => setOpenDropdown((cur) => (cur === 'hour' ? null : 'hour'))}
+        onClose={closeDropdown}
+      />
 
       {/* Minutes */}
-      <select
-        value={displayMinute}
-        onChange={(e) => updateTime(displayHour, e.target.value, period)}
-        className="px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500"
-      >
-        {validMinutes.map((min) => (
-          <option key={min} value={min}>
-            {min}
-          </option>
-        ))}
-      </select>
+      <TimeDropdown
+        options={validMinutes}
+        selected={displayMinute}
+        onSelect={(min) => updateTime(displayHour, min, period)}
+        open={openDropdown === 'minute'}
+        onToggle={() => setOpenDropdown((cur) => (cur === 'minute' ? null : 'minute'))}
+        onClose={closeDropdown}
+      />
 
       {/* AM / PM */}
-      <select
-        value={period}
-        onChange={(e) => updateTime(displayHour, displayMinute, e.target.value)}
-        className="px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-primary-500"
-      >
-        {amHours.length > 0 && <option value="AM">AM</option>}
-        {pmHours.length > 0 && <option value="PM">PM</option>}
-      </select>
+      <TimeDropdown
+        options={periodOptions}
+        selected={period}
+        onSelect={(p) => updateTime(displayHour, displayMinute, p)}
+        open={openDropdown === 'period'}
+        onToggle={() => setOpenDropdown((cur) => (cur === 'period' ? null : 'period'))}
+        onClose={closeDropdown}
+      />
     </div>
   );
 };
