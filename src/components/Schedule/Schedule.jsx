@@ -64,7 +64,7 @@ const Schedule = () => {
 
   const eventStyleGetter = (event) => {
     const isPast =
-      event.type === 'past' || moment(event.start).isBefore(moment(), 'day');
+      event.type === 'past' || new Date() >= new Date(event.end);
 
     const themes = {
       default: {

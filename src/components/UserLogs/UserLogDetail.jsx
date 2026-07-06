@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { toDateKey } from '../../utils/dateUtils';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -141,7 +142,7 @@ const UserLogDetail = () => {
     completedCategoryCount === totalCategoryCount;
   const displayTotalCount = totalCategoryCount ?? categoryLogs.length;
   const isCompleted = allCategoriesCompleted;
-  const isToday = dailyLog.date === new Date().toLocaleDateString('en-CA');
+  const isToday = dailyLog.date === toDateKey(new Date());
   const isInProgressPast = !isToday && !allCategoriesCompleted;
   const calculatedEarnings = categoryLogs.reduce((sum, { summary }) => {
     const catFullyAnswered =

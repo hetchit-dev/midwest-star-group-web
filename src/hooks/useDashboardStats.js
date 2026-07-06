@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import useFirebase from './useFirebase';
 import useEmployees from './useEmployees';
+import { toDateKey } from '../utils/dateUtils';
 
 const useDashboardStats = () => {
   const { collections, buildWhere, queryDataInCollection } = useFirebase();
@@ -19,7 +20,7 @@ const useDashboardStats = () => {
         const todayEnd = new Date();
         todayEnd.setHours(23, 59, 59, 999);
 
-        const todayDateString = todayStart.toLocaleDateString('en-CA'); // YYYY-MM-DD
+        const todayDateString = toDateKey(todayStart);
 
         const [userLogsData, dailyLogsData] = await Promise.all([
           queryDataInCollection(

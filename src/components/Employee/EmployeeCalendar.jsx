@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toDateKey } from "../../utils/dateUtils";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
@@ -122,7 +123,7 @@ const ShiftCard = ({ event, now }) => {
 const EmployeeCalendar = ({ events, currentDate, onNavigate }) => {
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const todayStr = todayMidnight.toLocaleDateString("en-CA");
+  const todayStr = toDateKey(todayMidnight);
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
 
@@ -130,7 +131,7 @@ const EmployeeCalendar = ({ events, currentDate, onNavigate }) => {
 
   const eventsByDate = {};
   events.forEach((e) => {
-    const key = e.start.toLocaleDateString("en-CA");
+    const key = toDateKey(e.start);
     if (!eventsByDate[key]) eventsByDate[key] = [];
     eventsByDate[key].push(e);
   });
@@ -146,7 +147,7 @@ const EmployeeCalendar = ({ events, currentDate, onNavigate }) => {
   ).padStart(2, "0")}`;
 
   const monthShifts = events
-    .filter((e) => e.start.toLocaleDateString("en-CA").startsWith(currentMonthPrefix))
+    .filter((e) => toDateKey(e.start).startsWith(currentMonthPrefix))
     .sort((a, b) => a.start - b.start);
 
   // Build agenda groups: if a date is selected, show only that date; else show whole month
@@ -157,7 +158,7 @@ const EmployeeCalendar = ({ events, currentDate, onNavigate }) => {
 
   const agendaGroups = [];
   agendaEvents.forEach((event) => {
-    const dateStr = event.start.toLocaleDateString("en-CA");
+    const dateStr = toDateKey(event.start);
     const last = agendaGroups[agendaGroups.length - 1];
     if (last && last.dateStr === dateStr) {
       last.shifts.push(event);
@@ -225,7 +226,7 @@ const EmployeeCalendar = ({ events, currentDate, onNavigate }) => {
         {/* Day grid */}
         <div className="grid grid-cols-7 gap-y-1 px-3 pb-4">
           {cells.map(({ date, inMonth }, i) => {
-            const dateStr = date.toLocaleDateString("en-CA");
+            const dateStr = toDateKey(date);
             const dayEvents = eventsByDate[dateStr] || [];
             const hasShift = inMonth && dayEvents.length > 0;
             const isToday = dateStr === todayStr;
