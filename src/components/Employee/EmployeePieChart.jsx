@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { toDateKey } from "../../utils/dateUtils";
 import { useNavigate } from "react-router";
 import useFirebase from "../../hooks/useFirebase";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
@@ -69,7 +70,7 @@ export default function EmployeePieChart({ currentShift = null }) {
       // 3. Fetch TODAY's daily log only (not the latest ever)
       let todayLog = null;
       if (user?.uid) {
-        const todayString = new Date().toLocaleDateString("en-CA");
+        const todayString = toDateKey(new Date());
         const todayLogs = await queryDataInCollection(
           collections.userDailyLogs,
           buildWhere("userId", queries.equalTo, user.uid),
@@ -146,7 +147,7 @@ export default function EmployeePieChart({ currentShift = null }) {
       const shift = dailyLog.shift || {};
       params = buildShiftParams(shift, shift.date);
     } else if (currentShift) {
-      const dateStr = currentShift.start.toLocaleDateString("en-CA");
+      const dateStr = toDateKey(currentShift.start);
       params = buildShiftParams(currentShift.shift, dateStr);
     } else {
       return;

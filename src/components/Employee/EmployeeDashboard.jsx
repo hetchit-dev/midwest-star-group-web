@@ -18,6 +18,7 @@ import {
   getFirestore,
 } from "firebase/firestore";
 import { app } from "../../../firebase-config";
+import { toDateKey } from "../../utils/dateUtils";
 import EmployeePieChart from "../Employee/EmployeePieChart";
 import { buildScheduleEvents } from "../Schedule/helper/buildScheduleEvents";
 import ShiftBanner from "./Dashboard/ShiftBanner";
@@ -73,7 +74,7 @@ const EmployeeDashboard = () => {
       try {
         setIsLoading(true);
         const today = new Date();
-        const todayString = today.toLocaleDateString("en-CA");
+        const todayString = toDateKey(today);
 
         const [dailySnapshot, categoriesSnapshot] = await Promise.all([
           getDocs(
@@ -139,15 +140,14 @@ const EmployeeDashboard = () => {
           setStats((prev) => ({ ...prev, upcomingShifts: upcoming.length }));
           setNextShift(upcoming[0] ?? null);
 
-          const todayStr     = today.toLocaleDateString("en-CA");
-          const yesterdayStr = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-            .toLocaleDateString("en-CA");
+          const todayStr     = toDateKey(today);
+          const yesterdayStr = toDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
 
           const todaysEvents = allEvents.filter(
-            (e) => e.start.toLocaleDateString("en-CA") === todayStr,
+            (e) => toDateKey(e.start) === todayStr,
           );
           const overnightFromYesterday = allEvents.filter(
-            (e) => e.start.toLocaleDateString("en-CA") === yesterdayStr && e.end > today,
+            (e) => toDateKey(e.start) === yesterdayStr && e.end > today,
           );
 
           let assignedToday = null;
@@ -199,7 +199,7 @@ const EmployeeDashboard = () => {
         query(
           collection(db, "user-daily-logs"),
           where("userId", "==", user.uid),
-          where("date", "==", yesterday.toLocaleDateString("en-CA")),
+          where("date", "==", toDateKey(yesterday)),
         ),
       );
 

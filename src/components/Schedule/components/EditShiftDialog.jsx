@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { Trash2 } from 'lucide-react';
+import { ShieldAlert, Trash2 } from 'lucide-react';
 import moment from 'moment';
 import React, { useEffect, useState } from 'react';
+import SelectTime from '../../Dashboard/components/SelectTime';
 
 const EditShiftDialog = ({
   open,
@@ -10,6 +11,7 @@ const EditShiftDialog = ({
   employee,
   onSave,
   onDelete,
+  isLive = false,
 }) => {
   const [startTime, setStartTime] = useState('');
   const [duration, setDuration] = useState('');
@@ -32,6 +34,11 @@ const EditShiftDialog = ({
       setDuration(String(Math.round(dur || 8)));
     }
   }, [open, shift]);
+
+  const formatStartTime = () => {
+    if (!startTime) return 'N/A';
+    return moment(startTime, 'HH:mm').format('h:mm A');
+  };
 
   const calculateEndTime = () => {
     if (!startTime) return 'N/A';
@@ -104,12 +111,7 @@ const EditShiftDialog = ({
               Start Time
             </label>
 
-            <input
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className="w-full border border-border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
+            <SelectTime value={startTime || '09:00'} onChange={setStartTime} />
           </div>
 
           {/* Duration */}
@@ -136,7 +138,7 @@ const EditShiftDialog = ({
 
             <div className="text-sm text-muted-dark space-y-1">
               <p>
-                <span className="font-medium">Time:</span> {startTime} -{' '}
+                <span className="font-medium">Time:</span> {formatStartTime()} -{' '}
                 {calculateEndTime()}
               </p>
 
@@ -153,11 +155,24 @@ const EditShiftDialog = ({
           </div>
         </div>
 
+        {isLive && (
+          <div className="mt-6 flex items-start gap-2 px-4 py-3 rounded-lg bg-amber-50 border border-amber-300 text-sm text-amber-800">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              This shift is currently live and cannot be edited or deleted while
+              it is ongoing.
+            </span>
+          </div>
+        )}
+
         {/* Footer */}
-        <div className="flex justify-between mt-6">
+        <div className="flex justify-between mt-4">
           <button
             onClick={() => onDelete(shift)}
-            className="flex items-center gap-2 border border-danger text-danger px-4 py-2 rounded-md hover:bg-red-50"
+            disabled={isLive}
+            className={`flex items-center gap-2 border border-danger text-danger px-4 py-2 rounded-md transition-opacity ${
+              isLive ? 'opacity-40 cursor-not-allowed' : 'hover:bg-red-50'
+            }`}
           >
             <Trash2 size={16} />
             Delete Shift
@@ -173,7 +188,12 @@ const EditShiftDialog = ({
 
             <button
               onClick={handleSave}
-              className="bg-primary-700 text-white px-4 py-2 rounded-md hover:bg-primary-500"
+              disabled={isLive}
+              className={`bg-primary-700 text-white px-4 py-2 rounded-md transition-opacity ${
+                isLive
+                  ? 'opacity-40 cursor-not-allowed'
+                  : 'hover:bg-primary-500'
+              }`}
             >
               Save Changes
             </button>

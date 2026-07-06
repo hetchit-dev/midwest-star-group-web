@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import useFirebase from './useFirebase';
+import { toDateKey } from '../utils/dateUtils';
 
 const useUserDailyLogs = (date) => {
   const { collections, buildWhere, queryDataInCollection } = useFirebase();
@@ -14,7 +15,7 @@ const useUserDailyLogs = (date) => {
     const fetchLogs = async () => {
       setLoading(true);
       try {
-        const dateString = new Date(dateKey).toLocaleDateString('en-CA'); // YYYY-MM-DD
+        const dateString = toDateKey(new Date(dateKey));
 
         const data = await queryDataInCollection(
           collections.userDailyLogs,

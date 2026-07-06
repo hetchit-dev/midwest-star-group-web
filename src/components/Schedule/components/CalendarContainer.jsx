@@ -1,21 +1,27 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Calendar as BigCalendar } from "react-big-calendar";
-import CustomToolbar from "./CustomToolbar";
-import CustomEvent from "./CustomEvent";
-import "./calendarStyles.css";
-import { ArrowLeft, Plus } from "lucide-react";
-import DefaultShiftDialog from "./DefaultShiftDialog";
-import CustomShiftDialog from "./CustomShiftDialog";
-import EditShiftDialog from "./EditShiftDialog";
-import useEmployeeSchedule from "../../../hooks/useEmployeeSchedule";
-import { useDispatch, useSelector } from "react-redux";
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calendar as BigCalendar } from 'react-big-calendar';
+import CustomToolbar from './CustomToolbar';
+import CustomEvent from './CustomEvent';
+import './calendarStyles.css';
+import { ArrowLeft, Plus } from 'lucide-react';
+import DefaultShiftDialog from './DefaultShiftDialog';
+import CustomShiftDialog from './CustomShiftDialog';
+import EditShiftDialog from './EditShiftDialog';
+import useEmployeeSchedule from '../../../hooks/useEmployeeSchedule';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   setDefaultShifts,
   setEvents,
   setUpdatedShifts,
-} from "../../../store/scheduleSlice";
-import { buildScheduleEvents } from "../helper/buildScheduleEvents";
-import moment from "moment";
+} from '../../../store/scheduleSlice';
+import { buildScheduleEvents } from '../helper/buildScheduleEvents';
+import { toDateKey } from '../../../utils/dateUtils';
+import moment from 'moment';
+
+const isEventLive = (event) => {
+  const now = new Date();
+  return now >= new Date(event.start) && now < new Date(event.end);
+};
 
 const CalendarContainer = ({
   localizer,
@@ -45,7 +51,10 @@ const CalendarContainer = ({
     (state) => state.schedule.defaultShiftsByEmployee[selectedEmployee?.uid],
   );
 
-  const currentDefaultShifts = rawDefaultShifts || {};
+  const currentDefaultShifts = useMemo(
+    () => rawDefaultShifts || {},
+    [rawDefaultShifts],
+  );
 
   const rawEvents = useSelector((state) => state.schedule.events);
 
@@ -61,6 +70,76 @@ const CalendarContainer = ({
     (state) => state.schedule.updatedShiftsByEmployee,
   );
 
+  // True when today's shift for this employee is currently ongoing,
+  // derived from Redux so it works regardless of which calendar month is visible.
+  const todayHasLiveShift = useMemo(() => {
+    if (!selectedEmployee?.uid) return false;
+    const now = new Date();
+    const todayStr = toDateKey(now);
+    const todayDayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+    const updShifts = allUpdatedShifts[selectedEmployee.uid] || {};
+
+    let shiftsToCheck = [];
+    if (Object.prototype.hasOwnProperty.call(updShifts, todayStr)) {
+      const arr = updShifts[todayStr];
+      if (!Array.isArray(arr) || arr.length === 0) return false;
+      shiftsToCheck = arr;
+    } else {
+      const def = currentDefaultShifts[todayDayName];
+      if (Array.isArray(def) && def.length > 0) shiftsToCheck = def;
+      else if (def?.start && def?.end) shiftsToCheck = [def];
+    }
+
+    const parseTime = (timeStr) => {
+      const str = timeStr.trim();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const m12 = str.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+      const m24 = str.match(/^(\d{1,2}):(\d{2})$/);
+      if (m12) {
+        let h = parseInt(m12[1], 10);
+        const min = m12[2] ? parseInt(m12[2], 10) : 0;
+        const mod = m12[3].toUpperCase();
+        if (mod === 'PM' && h !== 12) h += 12;
+        if (mod === 'AM' && h === 12) h = 0;
+        d.setHours(h, min, 0, 0);
+      } else if (m24) {
+        d.setHours(parseInt(m24[1], 10), parseInt(m24[2], 10), 0, 0);
+      } else return null;
+      return d;
+    };
+
+    // Check every shift for today, not just the first — a day can now hold
+    // multiple appended shifts, and an earlier one ending doesn't mean a
+    // later one isn't live.
+    return shiftsToCheck.some((shift) => {
+      if (!shift?.start || !shift?.end) return false;
+      const start = parseTime(shift.start);
+      let end = parseTime(shift.end);
+      if (!start || !end) return false;
+      if (end <= start) end = new Date(end.getTime() + 86400000); // overnight shift
+      return now >= start && now < end;
+    });
+  }, [selectedEmployee, allUpdatedShifts, currentDefaultShifts]);
+
+  // Returns the employee's existing shift events (start/end as full Date-parseable
+  // ISO strings) for a given YYYY-MM-DD, reusing buildScheduleEvents so overlap
+  // checks stay in sync with what the calendar actually renders for that day.
+  const getShiftsForDate = (dateStr) => {
+    if (!selectedEmployee?.uid || !dateStr) return [];
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const targetDate = new Date(y, m - 1, d);
+    const updShifts = allUpdatedShifts[selectedEmployee.uid] || {};
+
+    const events = buildScheduleEvents({
+      defaultShifts: currentDefaultShifts,
+      updatedShifts: updShifts,
+      employee: selectedEmployee,
+      currentDate: targetDate,
+    });
+
+    return events.filter((e) => toDateKey(new Date(e.start)) === dateStr);
+  };
+
   useEffect(() => {
     const load = async () => {
       const employeeId = selectedEmployee?.uid;
@@ -70,7 +149,7 @@ const CalendarContainer = ({
       const month = viewMoment.month();
       const year = viewMoment.year();
 
-      const isPastMonth = viewMoment.isBefore(moment(), "month");
+      const isPastMonth = viewMoment.isBefore(moment(), 'month');
 
       if (isPastMonth) {
         const response = await fetchEmployeePastSchedule(
@@ -82,14 +161,14 @@ const CalendarContainer = ({
         const mappedPastEvents = response.map((snap) => ({
           title:
             snap.shiftDetails.name ||
-            (snap.source === "default" ? "DefaultShift" : "Modified Shift"),
+            (snap.source === 'default' ? 'DefaultShift' : 'Modified Shift'),
           start: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.start, "hh:mm A").format("HH:mm")}`,
+            `${snap.date}T${moment(snap.shiftDetails.start, 'hh:mm A').format('HH:mm')}`,
           ).toISOString(),
           end: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.end, "hh:mm A").format("HH:mm")}`,
+            `${snap.date}T${moment(snap.shiftDetails.end, 'hh:mm A').format('HH:mm')}`,
           ).toISOString(),
-          type: "past",
+          type: 'past',
           shift: snap.shiftDetails,
           employee: selectedEmployee,
         }));
@@ -170,24 +249,31 @@ const CalendarContainer = ({
 
   const handleEventClick = (event) => {
     if (isReadOnly) return;
-    const isPast = moment(event.start).isBefore(moment(), "day");
-    if (isPast) return;
-
+    if (new Date() >= new Date(event.end)) return; // shift ended (any day) — no editing
+    if (isEventLive(event)) return; // shift is currently live — no editing
     setSelectedShift(event);
     setEditShiftOpen(true);
   };
 
   const handleSaveEditShift = async (updatedDetails) => {
     if (!selectedEmployee?.uid || !selectedShift) return;
-    const dateKey = moment(selectedShift.start).format("YYYY-MM-DD");
+    if (new Date() >= new Date(selectedShift.end)) return; // shift ended
+    if (isEventLive(selectedShift)) return; // shift is live
+    const dateKey = moment(selectedShift.start).format('YYYY-MM-DD');
     const newShiftData = {
       start: updatedDetails.formattedStart,
       end: updatedDetails.formattedEnd,
       duration: updatedDetails.duration,
-      name: selectedShift.type === "custom" ? "Custom Shift" : "Modified Shift",
+      name: selectedShift.type === 'custom' ? 'Custom Shift' : 'Modified Shift',
+      type: selectedShift.type === 'custom' ? 'custom' : 'modified',
     };
     const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
-    newUpdatedShifts[dateKey] = [newShiftData];
+    const dayShifts = newUpdatedShifts[dateKey] || [];
+    // Replace only the edited shift — a day can hold multiple appended
+    // shifts, so overwriting the whole array would drop the others.
+    newUpdatedShifts[dateKey] = dayShifts.some((s) => s === selectedShift.shift)
+      ? dayShifts.map((s) => (s === selectedShift.shift ? newShiftData : s))
+      : [...dayShifts, newShiftData];
     const success = await addUpdateEmployeeSchedule(
       selectedEmployee.uid,
       newUpdatedShifts,
@@ -214,14 +300,24 @@ const CalendarContainer = ({
 
   const handleDeleteShift = async (shiftToDelete) => {
     if (!selectedEmployee?.uid) return;
+    if (new Date() >= new Date(shiftToDelete.end)) return; // shift ended
+    if (isEventLive(shiftToDelete)) return; // shift is live
 
-    const dateKey = moment(shiftToDelete.start).format("YYYY-MM-DD");
+    const dateKey = moment(shiftToDelete.start).format('YYYY-MM-DD');
     const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
 
-    if (shiftToDelete.type === "modified" || shiftToDelete.type === "custom") {
-      delete newUpdatedShifts[dateKey];
+    if (shiftToDelete.type === 'modified' || shiftToDelete.type === 'custom') {
+      // Remove only this shift — a day can hold multiple appended shifts,
+      // so clearing the whole entry would drop the others.
+      const dayShifts = newUpdatedShifts[dateKey] || [];
+      const remaining = dayShifts.filter((s) => s !== shiftToDelete.shift);
+      if (remaining.length > 0) {
+        newUpdatedShifts[dateKey] = remaining;
+      } else {
+        delete newUpdatedShifts[dateKey];
+      }
     } else {
-      newUpdatedShifts[dateKey] = [];
+      newUpdatedShifts[dateKey] = [{ type: "cancelled" }];
     }
 
     const success = await addUpdateEmployeeSchedule(
@@ -250,6 +346,7 @@ const CalendarContainer = ({
 
   const handleSaveCustomShift = async (customData) => {
     if (!selectedEmployee?.uid) return;
+    if (todayHasLiveShift && customData.date === toDateKey(new Date())) return;
 
     const { date, startTime, endTime, duration } = customData;
 
@@ -257,13 +354,15 @@ const CalendarContainer = ({
       start: startTime,
       end: endTime,
       duration: duration,
-      name: "Custom Shift",
-      type: "custom",
+      name: 'Custom Shift',
+      type: 'custom',
     };
 
     const currentUpdatedShifts = { ...allUpdatedShifts[selectedEmployee?.uid] };
 
-    currentUpdatedShifts[date] = [newShift];
+    // Append — don't replace, so earlier shifts for the same day remain visible
+    const existingShifts = currentUpdatedShifts[date] || [];
+    currentUpdatedShifts[date] = [...existingShifts, newShift];
     const success = await addUpdateEmployeeSchedule(
       selectedEmployee?.uid,
       currentUpdatedShifts,
@@ -309,7 +408,7 @@ const CalendarContainer = ({
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm sm:text-base font-bold text-primary-600 min-w-0 break-words">
                 {authUser && selectedEmployee?.uid === authUser.uid
-                  ? "Your Schedule"
+                  ? 'Your Schedule'
                   : `${selectedEmployee.firstname} ${selectedEmployee.lastname}'s Schedule`}
               </p>
               {!isReadOnly && (
@@ -343,7 +442,7 @@ const CalendarContainer = ({
               startAccessor="start"
               endAccessor="end"
               eventPropGetter={eventStyleGetter}
-              views={["month"]}
+              views={['month']}
               defaultView="month"
               className="w-full h-full"
               onSelectEvent={handleEventClick}
@@ -368,13 +467,15 @@ const CalendarContainer = ({
             onOpenChange={setCustomShiftOpen}
             employee={selectedEmployee}
             onSave={handleSaveCustomShift}
+            todayIsLocked={todayHasLiveShift}
+            getShiftsForDate={getShiftsForDate}
           />
 
           <EditShiftDialog
             key={
               selectedShift
                 ? `${selectedShift.start}-${selectedShift.type}`
-                : "edit-dialog"
+                : 'edit-dialog'
             }
             open={editShiftOpen}
             onOpenChange={setEditShiftOpen}
@@ -382,6 +483,7 @@ const CalendarContainer = ({
             employee={selectedEmployee}
             onSave={handleSaveEditShift}
             onDelete={handleDeleteShift}
+            isLive={selectedShift ? isEventLive(selectedShift) : false}
           />
         </div>
       ) : (
