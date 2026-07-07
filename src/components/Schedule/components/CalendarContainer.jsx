@@ -15,7 +15,8 @@ import {
   setUpdatedShifts,
 } from '../../../store/scheduleSlice';
 import { buildScheduleEvents } from '../helper/buildScheduleEvents';
-import { toDateKey } from '../../../utils/dateUtils';
+import { getDefaultShiftForDay } from '../helper/getDefaultShiftForDay';
+import { getWeekStartKey, toDateKey } from '../../../utils/dateUtils';
 import moment from 'moment';
 
 const isEventLive = (event) => {
@@ -70,13 +71,10 @@ const CalendarContainer = ({
     (state) => state.schedule.updatedShiftsByEmployee,
   );
 
-  // True when today's shift for this employee is currently ongoing,
-  // derived from Redux so it works regardless of which calendar month is visible.
   const todayHasLiveShift = useMemo(() => {
     if (!selectedEmployee?.uid) return false;
     const now = new Date();
     const todayStr = toDateKey(now);
-    const todayDayName = now.toLocaleDateString('en-US', { weekday: 'long' });
     const updShifts = allUpdatedShifts[selectedEmployee.uid] || {};
 
     let shiftsToCheck = [];
@@ -85,7 +83,7 @@ const CalendarContainer = ({
       if (!Array.isArray(arr) || arr.length === 0) return false;
       shiftsToCheck = arr;
     } else {
-      const def = currentDefaultShifts[todayDayName];
+      const def = getDefaultShiftForDay(currentDefaultShifts, now);
       if (Array.isArray(def) && def.length > 0) shiftsToCheck = def;
       else if (def?.start && def?.end) shiftsToCheck = [def];
     }
@@ -108,9 +106,6 @@ const CalendarContainer = ({
       return d;
     };
 
-    // Check every shift for today, not just the first — a day can now hold
-    // multiple appended shifts, and an earlier one ending doesn't mean a
-    // later one isn't live.
     return shiftsToCheck.some((shift) => {
       if (!shift?.start || !shift?.end) return false;
       const start = parseTime(shift.start);
@@ -121,9 +116,6 @@ const CalendarContainer = ({
     });
   }, [selectedEmployee, allUpdatedShifts, currentDefaultShifts]);
 
-  // Returns the employee's existing shift events (start/end as full Date-parseable
-  // ISO strings) for a given YYYY-MM-DD, reusing buildScheduleEvents so overlap
-  // checks stay in sync with what the calendar actually renders for that day.
   const getShiftsForDate = (dateStr) => {
     if (!selectedEmployee?.uid || !dateStr) return [];
     const [y, m, d] = dateStr.split('-').map(Number);
@@ -218,24 +210,30 @@ const CalendarContainer = ({
   const handleSaveDefaultShift = async (newShifts) => {
     if (!selectedEmployee) return;
 
+    const weekKey = getWeekStartKey(new Date());
+    const updatedDefaultShifts = {
+      ...currentDefaultShifts,
+      [weekKey]: newShifts,
+    };
+
     // 1. Update the Database
     const success = await addUpdateDefaultSchedule(
       selectedEmployee.uid,
-      newShifts,
+      updatedDefaultShifts,
     );
 
     if (success) {
       dispatch(
         setDefaultShifts({
           employeeId: selectedEmployee.uid,
-          shifts: newShifts,
+          shifts: updatedDefaultShifts,
         }),
       );
 
       const currentUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
 
       const refreshedEvents = buildScheduleEvents({
-        defaultShifts: newShifts,
+        defaultShifts: updatedDefaultShifts,
         updatedShifts: currentUpdatedShifts,
         employee: selectedEmployee,
         currentDate: currentDate,
@@ -317,7 +315,7 @@ const CalendarContainer = ({
         delete newUpdatedShifts[dateKey];
       }
     } else {
-      newUpdatedShifts[dateKey] = [{ type: "cancelled" }];
+      newUpdatedShifts[dateKey] = [{ type: 'cancelled' }];
     }
 
     const success = await addUpdateEmployeeSchedule(

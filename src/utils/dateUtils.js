@@ -7,3 +7,9 @@ export const toDateKey = (date) => {
     String(d.getDate()).padStart(2, '0'),
   ].join('-');
 };
+
+export const getWeekStartKey = (date) => {
+  const d = new Date(date);
+  d.setDate(d.getDate() - d.getDay());
+  return toDateKey(d);
+};

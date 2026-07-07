@@ -1,8 +1,11 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import moment from 'moment';
 import SelectTime from '../../Dashboard/components/SelectTime';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, History } from 'lucide-react';
+import { getWeekStartKey } from '../../../utils/dateUtils';
+import { getDefaultShiftForDay } from '../helper/getDefaultShiftForDay';
 
 const DAYS = [
   { label: 'Sunday', value: 0 },
@@ -23,13 +26,6 @@ const WEEKDAY_MAP = {
   Friday: 5,
   Saturday: 6,
 };
-
-const DEFAULT_CONFIG = Object.fromEntries(
-  DAYS.map((d) => [
-    d.value,
-    { enabled: false, startTime: '09:00', duration: 8 },
-  ]),
-);
 
 const formatToAMPM = (startTime, duration = 0) => {
   if (!startTime) return '';
@@ -68,6 +64,22 @@ const parseShiftTime = (dateStr, timeStr) => {
 const getISODate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+const getShiftStartDateTime = (date, startTime24h) => {
+  const [h, m] = startTime24h.split(':').map(Number);
+  const d = new Date(date);
+  d.setHours(h, m, 0, 0);
+  return d;
+};
+
+const getNowRounded = () => {
+  const now = new Date();
+  const totalMins = now.getHours() * 60 + now.getMinutes();
+  const roundedMins = Math.ceil(totalMins / 15) * 15;
+  const h = Math.floor(roundedMins / 60) % 24;
+  const m = roundedMins % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
 const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   const rawShifts = useSelector(
     (state) => state.schedule.defaultShiftsByEmployee[employee?.uid],
@@ -78,6 +90,49 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   );
 
   const reduxShifts = rawShifts || EMPTY_SHIFTS;
+
+  const weekKey = getWeekStartKey(new Date());
+  const weekStart = new Date(`${weekKey}T00:00:00`);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+
+  const getDateForDayValue = (value) => {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + value);
+    return d;
+  };
+  const isPastDayValue = (value) => getDateForDayValue(value) < todayMidnight;
+  const isTodayDayValue = (value) =>
+    getDateForDayValue(value).getTime() === todayMidnight.getTime();
+
+  const buildDefaultConfig = () =>
+    Object.fromEntries(
+      DAYS.map((d) => [
+        d.value,
+        {
+          enabled: false,
+          startTime: isTodayDayValue(d.value) ? getNowRounded() : '09:00',
+          duration: 8,
+        },
+      ]),
+    );
+
+  const savedThisWeekShifts = reduxShifts[weekKey] || EMPTY_SHIFTS;
+
+  const priorWeekKey = Object.keys(reduxShifts)
+    .filter((key) => key < weekKey)
+    .sort()
+    .pop();
+
+  const isPrefilledFromPreviousWeek =
+    Object.keys(savedThisWeekShifts).length === 0 && !!priorWeekKey;
+
+  const formSourceShifts = isPrefilledFromPreviousWeek
+    ? reduxShifts[priorWeekKey]
+    : savedThisWeekShifts;
 
   const getOngoingDays = () => {
     const ongoing = new Set();
@@ -100,8 +155,11 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
         if (dayUpdated.some((s) => isOngoingShift(dateISO, s.start, s.end)))
           ongoing.add(weekday);
       } else {
-        const defaultShift = reduxShifts[DAYS[weekday].label];
-        if (defaultShift && isOngoingShift(dateISO, defaultShift.start, defaultShift.end))
+        const defaultShift = getDefaultShiftForDay(reduxShifts, date);
+        if (
+          defaultShift &&
+          isOngoingShift(dateISO, defaultShift.start, defaultShift.end)
+        )
           ongoing.add(weekday);
       }
     };
@@ -118,7 +176,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   };
 
   const convertReduxToConfig = (shifts) => {
-    const config = structuredClone(DEFAULT_CONFIG);
+    const config = buildDefaultConfig();
     Object.entries(shifts).forEach(([dayName, shift]) => {
       const dayIndex = WEEKDAY_MAP[dayName];
       if (dayIndex !== undefined && shift) {
@@ -133,16 +191,27 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   };
 
   const [daysConfig, setDaysConfig] = useState(() =>
-    convertReduxToConfig(reduxShifts),
+    convertReduxToConfig(formSourceShifts),
   );
   const [openItems, setOpenItems] = useState([]);
+  const [formError, setFormError] = useState('');
+  const [touchedDays, setTouchedDays] = useState(() => new Set());
+  const errorRef = useRef(null);
 
   // --- THE FIX: Sync state when dialog opens or data changes ---
   useEffect(() => {
     if (open) {
-      setDaysConfig(convertReduxToConfig(reduxShifts));
+      setDaysConfig(convertReduxToConfig(formSourceShifts));
+      setFormError('');
+      setTouchedDays(new Set());
     }
-  }, [open, employee?.uid, JSON.stringify(reduxShifts)]);
+  }, [open, employee?.uid, JSON.stringify(formSourceShifts)]);
+
+  useEffect(() => {
+    if (formError) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [formError]);
 
   const getEnabledDaysSummary = () => {
     return (
@@ -153,10 +222,17 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   };
 
   const updateConfig = (day, updates) => {
+    setFormError('');
+    setTouchedDays((prev) => new Set(prev).add(day));
     setDaysConfig((prev) => ({
       ...prev,
       [day]: { ...prev[day], ...updates },
     }));
+  };
+
+  const handleClose = () => {
+    setFormError('');
+    onOpenChange(false);
   };
 
   const toggleAccordion = (day) => {
@@ -166,13 +242,26 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   };
 
   const handleSave = () => {
+    setFormError('');
     const shiftsToSave = {};
     const enabledDays = Object.entries(daysConfig).filter(
       ([, conf]) => conf.enabled,
     );
 
     if (enabledDays.length === 0) {
-      alert('Please select at least one day');
+      setFormError('Please select at least one day.');
+      return;
+    }
+
+    const staleTodayEntry = enabledDays.find(
+      ([dayIndex, config]) =>
+        isTodayDayValue(Number(dayIndex)) &&
+        touchedDays.has(Number(dayIndex)) &&
+        !ongoingDays.has(Number(dayIndex)) &&
+        config.startTime < getNowRounded(),
+    );
+    if (staleTodayEntry) {
+      setFormError('Start time for today cannot be in the past.');
       return;
     }
 
@@ -199,16 +288,40 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
             Set Default Shift for {employee?.firstname} {employee?.lastname}
           </h2>
           <p className="text-sm text-muted-dark">
-            Configure the default shift for each day.
+            Configure the default shift for each day this week (
+            {moment(weekStart).format('MMM D')} –{' '}
+            {moment(weekEnd).format('MMM D, YYYY')}). It only applies to this
+            week — next week starts blank unless set again.
           </p>
         </div>
+
+        {isPrefilledFromPreviousWeek && (
+          <div className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-primary-50 border border-primary-100">
+            <History className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />
+            <p className="text-xs text-primary-700">
+              Nothing is saved for this week yet — showing last week's schedule
+              as a starting point. Click Save to apply it to this week.
+            </p>
+          </div>
+        )}
 
         {ongoingDays.size > 0 && (
           <div className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-amber-50 border border-amber-200">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-700">
-              Days with an ongoing shift cannot be modified until the shift ends.
+              Days with an ongoing shift cannot be modified until the shift
+              ends.
             </p>
+          </div>
+        )}
+
+        {formError && (
+          <div
+            ref={errorRef}
+            className="flex items-center gap-3 p-3 mb-4 rounded-lg bg-red-50 border border-danger"
+          >
+            <AlertCircle className="w-5 h-5 text-danger shrink-0" />
+            <p className="text-sm text-danger">{formError}</p>
           </div>
         )}
 
@@ -223,7 +336,18 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
           {DAYS.map(({ label, value }) => {
             const config = daysConfig[value];
             const isOpen = openItems.includes(value);
-            const isDisabled = ongoingDays.has(value);
+            const dayDate = getDateForDayValue(value);
+            const isOngoing = ongoingDays.has(value);
+            const isPast = isPastDayValue(value);
+            const isToday = isTodayDayValue(value);
+            const hasTodayShiftStarted =
+              isToday &&
+              config.enabled &&
+              new Date() >= getShiftStartDateTime(dayDate, config.startTime);
+            const isDisabled = isOngoing || isPast || hasTodayShiftStarted;
+            const disabledLabel = isOngoing
+              ? 'Shift in progress'
+              : 'Already passed';
 
             return (
               <div
@@ -239,21 +363,30 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                     checked={config.enabled}
                     disabled={isDisabled}
                     onChange={() =>
-                      !isDisabled && updateConfig(value, { enabled: !config.enabled })
+                      !isDisabled &&
+                      updateConfig(value, { enabled: !config.enabled })
                     }
                     onClick={(e) => e.stopPropagation()}
                     className="w-5 h-5 accent-primary-500 cursor-pointer disabled:cursor-not-allowed"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span
                         className={`font-semibold ${isDisabled ? 'text-amber-700' : config.enabled ? 'text-primary-700' : 'text-muted-dark'}`}
                       >
                         {label}
                       </span>
+                      <span className="text-xs text-muted-dark font-normal">
+                        {moment(dayDate).format('MMM D')}
+                      </span>
+                      {isToday && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 font-semibold uppercase tracking-wide">
+                          Today
+                        </span>
+                      )}
                       {isDisabled && (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium border border-amber-200">
-                          Shift in progress
+                          {disabledLabel}
                         </span>
                       )}
                     </div>
@@ -280,6 +413,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                             onChange={(time) =>
                               updateConfig(value, { startTime: time })
                             }
+                            minTime={isToday ? getNowRounded() : undefined}
                           />
                         </div>
                         <div className="space-y-1">
@@ -312,7 +446,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
 
         <div className="flex justify-end gap-3 mt-8 pt-4 border-t border-border">
           <button
-            onClick={() => onOpenChange(false)}
+            onClick={handleClose}
             className="px-5 py-2 border border-border rounded-lg hover:bg-gray-50 transition"
           >
             Cancel
