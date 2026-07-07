@@ -3,16 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import SelectTime from '../../Dashboard/components/SelectTime';
 import SelectDate from '../../Dashboard/components/SelectDate';
 import moment from 'moment';
-import { toDateKey } from '../../../utils/dateUtils';
-
-const getNowRounded = () => {
-  const now = new Date();
-  const totalMins = now.getHours() * 60 + now.getMinutes();
-  const roundedMins = Math.ceil(totalMins / 15) * 15;
-  const h = Math.floor(roundedMins / 60) % 24;
-  const m = roundedMins % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-};
+import { addHoursTo12h, getNowRounded, toDateKey } from '../../../utils/dateUtils';
 
 const getTodayStr = () => toDateKey(new Date());
 
@@ -31,17 +22,6 @@ const CustomShiftDialog = ({
 
   const isToday = date === getTodayStr();
   const isDateLocked = todayIsLocked && isToday;
-
-  const calculateEndTime = () => {
-    if (!startTime) return '';
-    const [hours, minutes] = startTime.split(':').map(Number);
-    const endHour = hours + duration;
-
-    const hour12 = endHour % 12 === 0 ? 12 : endHour % 12;
-    const period = endHour % 24 >= 12 ? 'PM' : 'AM';
-
-    return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
-  };
 
   const handleDateChange = (selected) => {
     const today = getTodayStr();
@@ -94,8 +74,8 @@ const CustomShiftDialog = ({
       }
     }
 
-    const formattedStart = moment(startTime, 'HH:mm').format('hh:mm A');
-    const formattedEnd = calculateEndTime();
+    const formattedStart = moment(startTime, 'HH:mm').format('h:mm A');
+    const formattedEnd = addHoursTo12h(startTime, duration);
 
     onSave({
       date,
@@ -197,7 +177,7 @@ const CustomShiftDialog = ({
               <p>
                 <span className="font-medium">Time:</span>{' '}
                 {startTime ? moment(startTime, 'HH:mm').format('h:mm A') : ''} –{' '}
-                {calculateEndTime()}
+                {addHoursTo12h(startTime, duration)}
               </p>
 
               <p>

@@ -4,7 +4,13 @@ import { useSelector } from 'react-redux';
 import moment from 'moment';
 import SelectTime from '../../Dashboard/components/SelectTime';
 import { AlertCircle, History } from 'lucide-react';
-import { getWeekStartKey } from '../../../utils/dateUtils';
+import {
+  addHoursTo12h,
+  applyTimeStringToDate,
+  getNowRounded,
+  getWeekStartKey,
+  rollOvernightEnd,
+} from '../../../utils/dateUtils';
 import { getDefaultShiftForDay } from '../helper/getDefaultShiftForDay';
 
 const DAYS = [
@@ -27,16 +33,6 @@ const WEEKDAY_MAP = {
   Saturday: 6,
 };
 
-const formatToAMPM = (startTime, duration = 0) => {
-  if (!startTime) return '';
-  const [hours, minutes] = startTime.split(':').map(Number);
-  const totalHours = hours + Number(duration);
-  const hour24 = totalHours % 24;
-  const period = hour24 >= 12 ? 'PM' : 'AM';
-  const hour12 = hour24 % 12 || 12;
-  return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
-};
-
 const EMPTY_SHIFTS = {};
 
 const amPmTo24h = (timeStr) => {
@@ -48,37 +44,8 @@ const amPmTo24h = (timeStr) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
-const parseShiftTime = (dateStr, timeStr) => {
-  if (!timeStr || !timeStr.includes(' ')) return null;
-  const [time, period] = timeStr.split(' ');
-  const [h, m] = time.split(':').map(Number);
-  let hours = h;
-  if (period === 'PM' && hours !== 12) hours += 12;
-  if (period === 'AM' && hours === 12) hours = 0;
-  const [y, mo, d] = dateStr.split('-').map(Number);
-  const date = new Date(y, mo - 1, d);
-  date.setHours(hours, m, 0, 0);
-  return date;
-};
-
 const getISODate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-const getShiftStartDateTime = (date, startTime24h) => {
-  const [h, m] = startTime24h.split(':').map(Number);
-  const d = new Date(date);
-  d.setHours(h, m, 0, 0);
-  return d;
-};
-
-const getNowRounded = () => {
-  const now = new Date();
-  const totalMins = now.getHours() * 60 + now.getMinutes();
-  const roundedMins = Math.ceil(totalMins / 15) * 15;
-  const h = Math.floor(roundedMins / 60) % 24;
-  const m = roundedMins % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-};
 
 const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
   const rawShifts = useSelector(
@@ -138,12 +105,10 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
     const ongoing = new Set();
     const now = new Date();
 
-    const isOngoingShift = (dateISO, startStr, endStr) => {
-      const start = parseShiftTime(dateISO, startStr);
-      let end = parseShiftTime(dateISO, endStr);
-      if (!start || !end) return false;
-      // If end <= start the shift crosses midnight — push end to next day
-      if (end <= start) end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+    const isOngoingShift = (date, startStr, endStr) => {
+      if (!startStr || !endStr) return false;
+      const start = applyTimeStringToDate(date, startStr);
+      const end = rollOvernightEnd(start, applyTimeStringToDate(date, endStr));
       return now >= start && now <= end;
     };
 
@@ -152,13 +117,13 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
       const weekday = date.getDay();
       const dayUpdated = updatedShifts[dateISO];
       if (dayUpdated && dayUpdated.length > 0) {
-        if (dayUpdated.some((s) => isOngoingShift(dateISO, s.start, s.end)))
+        if (dayUpdated.some((s) => isOngoingShift(date, s.start, s.end)))
           ongoing.add(weekday);
       } else {
         const defaultShift = getDefaultShiftForDay(reduxShifts, date);
         if (
           defaultShift &&
-          isOngoingShift(dateISO, defaultShift.start, defaultShift.end)
+          isOngoingShift(date, defaultShift.start, defaultShift.end)
         )
           ongoing.add(weekday);
       }
@@ -268,8 +233,8 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
     enabledDays.forEach(([dayIndex, config]) => {
       const dayLabel = DAYS[dayIndex].label;
       shiftsToSave[dayLabel] = {
-        start: formatToAMPM(config.startTime),
-        end: formatToAMPM(config.startTime, config.duration),
+        start: addHoursTo12h(config.startTime),
+        end: addHoursTo12h(config.startTime, config.duration),
         duration: Number(config.duration),
       };
     });
@@ -343,7 +308,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
             const hasTodayShiftStarted =
               isToday &&
               config.enabled &&
-              new Date() >= getShiftStartDateTime(dayDate, config.startTime);
+              new Date() >= applyTimeStringToDate(dayDate, config.startTime);
             const isDisabled = isOngoing || isPast || hasTodayShiftStarted;
             const disabledLabel = isOngoing
               ? 'Shift in progress'
@@ -392,8 +357,8 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                     </div>
                     {config.enabled && !isDisabled && (
                       <div className="text-xs text-muted-dark">
-                        {formatToAMPM(config.startTime)} -{' '}
-                        {formatToAMPM(config.startTime, config.duration)} (
+                        {addHoursTo12h(config.startTime)} -{' '}
+                        {addHoursTo12h(config.startTime, config.duration)} (
                         {config.duration}h)
                       </div>
                     )}

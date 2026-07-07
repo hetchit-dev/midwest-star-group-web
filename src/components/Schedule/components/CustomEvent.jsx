@@ -1,7 +1,12 @@
 const normalizeTime = (timeStr) => {
   if (!timeStr) return '';
   const parts = timeStr.trim().split(' ');
-  if (parts.length === 2) return `${parts[0]} ${parts[1].toUpperCase()}`;
+  if (parts.length === 2) {
+    // Strip a zero-padded single-digit hour (e.g. "04:00" → "4:00"),
+    // regardless of how it was originally saved.
+    const hour = parts[0].replace(/^0(\d:)/, '$1');
+    return `${hour} ${parts[1].toUpperCase()}`;
+  }
   return timeStr;
 };
 
