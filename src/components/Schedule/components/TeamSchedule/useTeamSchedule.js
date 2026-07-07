@@ -8,6 +8,7 @@ import {
   setDefaultShifts,
   setUpdatedShifts,
 } from '../../../../store/scheduleSlice';
+import { getDefaultShiftForDay } from '../../helper/getDefaultShiftForDay';
 
 const useTeamSchedule = () => {
   const dispatch = useDispatch();
@@ -119,7 +120,7 @@ const useTeamSchedule = () => {
 
           // 2. Fall back to default shift for this day of week
           if (!shiftData) {
-            const defaultShift = defaultShifts[dayName];
+            const defaultShift = getDefaultShiftForDay(defaultShifts, date.toDate());
 
             if (defaultShift) {
               if (Array.isArray(defaultShift) && defaultShift.length > 0) {
