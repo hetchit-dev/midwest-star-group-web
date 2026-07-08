@@ -295,7 +295,7 @@ const UserLogDetail = () => {
           // Build Q&A list from user-logs if available
           const qaEntries = userLog?.logs
             ? Object.entries(userLog.logs).map(([qId, entry]) => {
-                const questionType = entry.question?.questionType;
+                const questionType = entry.questionType;
                 const hoursAnswer = formatSelectHoursAnswer(questionType, entry.answer);
                 return {
                   id: qId,
@@ -306,7 +306,7 @@ const UserLogDetail = () => {
                       ? hoursAnswer
                       : Array.isArray(entry.answer)
                         ? entry.answer.join(', ')
-                        : entry.answer || '',
+                        : String(entry.answer ?? ''),
                 };
               })
             : [];

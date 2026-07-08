@@ -222,8 +222,8 @@ const EmployeeLogs = () => {
                 grouped[m.logId].push(m);
               });
               if (!cancelled) setMediaByLogId(grouped);
-            } catch {
-              /* media fetch optional */
+            } catch (mediaErr) {
+              console.error('Error fetching log media:', mediaErr);
             }
           }
         } catch (err) {
