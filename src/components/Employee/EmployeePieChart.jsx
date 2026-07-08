@@ -57,7 +57,7 @@ export default function EmployeePieChart({ currentShift = null }) {
         categoriesList.map(async (c) => {
           try {
             const qs = await queryDataInCollection(
-              collections.questions,
+              collections.userQuestions,
               buildWhere("categoryId", queries.equalTo, c.id),
             );
             counts[c.id] = qs?.length || 0;
