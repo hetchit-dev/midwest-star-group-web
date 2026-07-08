@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { toDateKey } from '../../utils/dateUtils';
+import { TYPE, formatSelectHoursAnswer } from './FillLogs/questionTypes';
 import {
   ChevronLeft,
   ChevronRight,
@@ -221,8 +222,8 @@ const EmployeeLogs = () => {
                 grouped[m.logId].push(m);
               });
               if (!cancelled) setMediaByLogId(grouped);
-            } catch {
-              /* media fetch optional */
+            } catch (mediaErr) {
+              console.error('Error fetching log media:', mediaErr);
             }
           }
         } catch (err) {
@@ -425,7 +426,7 @@ const EmployeeLogs = () => {
                             )
                             .map((entry) => {
                               const ans = entry.answer;
-                              const isMedia = entry.questionType === 5;
+                              const isMedia = entry.questionType === TYPE.MEDIA_UPLOAD;
                               const logMedia = mediaByLogId[log.id] || [];
 
                               if (isMedia) {
@@ -492,14 +493,24 @@ const EmployeeLogs = () => {
                                 );
                               }
 
-                              const hasAnswer = Array.isArray(ans)
-                                ? ans.length > 0
-                                : ans !== undefined &&
-                                  ans !== null &&
-                                  String(ans).trim() !== '';
-                              const displayAnswer = Array.isArray(ans)
-                                ? ans.join(', ')
-                                : String(ans ?? '');
+                              const hoursAnswer = formatSelectHoursAnswer(
+                                entry.questionType,
+                                ans,
+                              );
+                              const hasAnswer =
+                                hoursAnswer !== null
+                                  ? hoursAnswer !== ''
+                                  : Array.isArray(ans)
+                                    ? ans.length > 0
+                                    : ans !== undefined &&
+                                      ans !== null &&
+                                      String(ans).trim() !== '';
+                              const displayAnswer =
+                                hoursAnswer !== null
+                                  ? hoursAnswer
+                                  : Array.isArray(ans)
+                                    ? ans.join(', ')
+                                    : String(ans ?? '');
 
                               return (
                                 <div

@@ -3,6 +3,7 @@ import { ShieldAlert, Trash2 } from 'lucide-react';
 import moment from 'moment';
 import React, { useEffect, useState } from 'react';
 import SelectTime from '../../Dashboard/components/SelectTime';
+import { addHoursTo12h } from '../../../utils/dateUtils';
 
 const EditShiftDialog = ({
   open,
@@ -40,21 +41,11 @@ const EditShiftDialog = ({
     return moment(startTime, 'HH:mm').format('h:mm A');
   };
 
-  const calculateEndTime = () => {
-    if (!startTime) return 'N/A';
-
-    const [hours, minutes] = startTime.split(':').map(Number);
-    const dur = Number(duration);
-    const endHourTotal = hours + dur;
-    const hour24 = endHourTotal % 24;
-    const period = hour24 >= 12 ? 'PM' : 'AM';
-    const hour12 = hour24 % 12 || 12;
-
-    return `${hour12}:${String(minutes).padStart(2, '0')} ${period}`;
-  };
+  const calculateEndTime = () =>
+    startTime ? addHoursTo12h(startTime, duration) : 'N/A';
 
   const handleSave = () => {
-    const formattedStart = moment(startTime, 'HH:mm').format('hh:mm A');
+    const formattedStart = moment(startTime, 'HH:mm').format('h:mm A');
     const formattedEnd = calculateEndTime();
     onSave({
       ...shift,

@@ -15,7 +15,13 @@ import {
   setUpdatedShifts,
 } from '../../../store/scheduleSlice';
 import { buildScheduleEvents } from '../helper/buildScheduleEvents';
-import { toDateKey } from '../../../utils/dateUtils';
+import { DAY_NAMES, getDefaultShiftForDay } from '../helper/getDefaultShiftForDay';
+import {
+  applyTimeStringToDate,
+  getWeekStartKey,
+  rollOvernightEnd,
+  toDateKey,
+} from '../../../utils/dateUtils';
 import moment from 'moment';
 
 const isEventLive = (event) => {
@@ -70,13 +76,10 @@ const CalendarContainer = ({
     (state) => state.schedule.updatedShiftsByEmployee,
   );
 
-  // True when today's shift for this employee is currently ongoing,
-  // derived from Redux so it works regardless of which calendar month is visible.
   const todayHasLiveShift = useMemo(() => {
     if (!selectedEmployee?.uid) return false;
     const now = new Date();
     const todayStr = toDateKey(now);
-    const todayDayName = now.toLocaleDateString('en-US', { weekday: 'long' });
     const updShifts = allUpdatedShifts[selectedEmployee.uid] || {};
 
     let shiftsToCheck = [];
@@ -85,45 +88,19 @@ const CalendarContainer = ({
       if (!Array.isArray(arr) || arr.length === 0) return false;
       shiftsToCheck = arr;
     } else {
-      const def = currentDefaultShifts[todayDayName];
+      const def = getDefaultShiftForDay(currentDefaultShifts, now);
       if (Array.isArray(def) && def.length > 0) shiftsToCheck = def;
       else if (def?.start && def?.end) shiftsToCheck = [def];
     }
 
-    const parseTime = (timeStr) => {
-      const str = timeStr.trim();
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const m12 = str.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
-      const m24 = str.match(/^(\d{1,2}):(\d{2})$/);
-      if (m12) {
-        let h = parseInt(m12[1], 10);
-        const min = m12[2] ? parseInt(m12[2], 10) : 0;
-        const mod = m12[3].toUpperCase();
-        if (mod === 'PM' && h !== 12) h += 12;
-        if (mod === 'AM' && h === 12) h = 0;
-        d.setHours(h, min, 0, 0);
-      } else if (m24) {
-        d.setHours(parseInt(m24[1], 10), parseInt(m24[2], 10), 0, 0);
-      } else return null;
-      return d;
-    };
-
-    // Check every shift for today, not just the first — a day can now hold
-    // multiple appended shifts, and an earlier one ending doesn't mean a
-    // later one isn't live.
     return shiftsToCheck.some((shift) => {
       if (!shift?.start || !shift?.end) return false;
-      const start = parseTime(shift.start);
-      let end = parseTime(shift.end);
-      if (!start || !end) return false;
-      if (end <= start) end = new Date(end.getTime() + 86400000); // overnight shift
+      const start = applyTimeStringToDate(now, shift.start);
+      const end = rollOvernightEnd(start, applyTimeStringToDate(now, shift.end));
       return now >= start && now < end;
     });
   }, [selectedEmployee, allUpdatedShifts, currentDefaultShifts]);
 
-  // Returns the employee's existing shift events (start/end as full Date-parseable
-  // ISO strings) for a given YYYY-MM-DD, reusing buildScheduleEvents so overlap
-  // checks stay in sync with what the calendar actually renders for that day.
   const getShiftsForDate = (dateStr) => {
     if (!selectedEmployee?.uid || !dateStr) return [];
     const [y, m, d] = dateStr.split('-').map(Number);
@@ -218,24 +195,30 @@ const CalendarContainer = ({
   const handleSaveDefaultShift = async (newShifts) => {
     if (!selectedEmployee) return;
 
+    const weekKey = getWeekStartKey(new Date());
+    const updatedDefaultShifts = {
+      ...currentDefaultShifts,
+      [weekKey]: newShifts,
+    };
+
     // 1. Update the Database
     const success = await addUpdateDefaultSchedule(
       selectedEmployee.uid,
-      newShifts,
+      updatedDefaultShifts,
     );
 
     if (success) {
       dispatch(
         setDefaultShifts({
           employeeId: selectedEmployee.uid,
-          shifts: newShifts,
+          shifts: updatedDefaultShifts,
         }),
       );
 
       const currentUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
 
       const refreshedEvents = buildScheduleEvents({
-        defaultShifts: newShifts,
+        defaultShifts: updatedDefaultShifts,
         updatedShifts: currentUpdatedShifts,
         employee: selectedEmployee,
         currentDate: currentDate,
@@ -303,10 +286,10 @@ const CalendarContainer = ({
     if (new Date() >= new Date(shiftToDelete.end)) return; // shift ended
     if (isEventLive(shiftToDelete)) return; // shift is live
 
-    const dateKey = moment(shiftToDelete.start).format('YYYY-MM-DD');
-    const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
-
     if (shiftToDelete.type === 'modified' || shiftToDelete.type === 'custom') {
+      const dateKey = moment(shiftToDelete.start).format('YYYY-MM-DD');
+      const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
+
       // Remove only this shift — a day can hold multiple appended shifts,
       // so clearing the whole entry would drop the others.
       const dayShifts = newUpdatedShifts[dateKey] || [];
@@ -316,26 +299,83 @@ const CalendarContainer = ({
       } else {
         delete newUpdatedShifts[dateKey];
       }
-    } else {
-      newUpdatedShifts[dateKey] = [];
+
+      // A 'modified' shift overrides that day's week-scoped default —
+      // deleting it should remove the shift entirely, not fall back to
+      // showing the original default underneath.
+      let newDefaultShifts = currentDefaultShifts;
+      if (shiftToDelete.type === 'modified') {
+        const shiftWeekKey = getWeekStartKey(shiftToDelete.start);
+        const dayName = DAY_NAMES[new Date(shiftToDelete.start).getDay()];
+        const weekConfig = { ...(currentDefaultShifts[shiftWeekKey] || {}) };
+        delete weekConfig[dayName];
+        newDefaultShifts = { ...currentDefaultShifts, [shiftWeekKey]: weekConfig };
+      }
+
+      const [updatedSuccess, defaultSuccess] = await Promise.all([
+        addUpdateEmployeeSchedule(selectedEmployee.uid, newUpdatedShifts),
+        shiftToDelete.type === 'modified'
+          ? addUpdateDefaultSchedule(selectedEmployee.uid, newDefaultShifts)
+          : Promise.resolve(true),
+      ]);
+
+      if (updatedSuccess && defaultSuccess) {
+        dispatch(
+          setUpdatedShifts({
+            employeeId: selectedEmployee.uid,
+            shifts: newUpdatedShifts,
+          }),
+        );
+        if (shiftToDelete.type === 'modified') {
+          dispatch(
+            setDefaultShifts({
+              employeeId: selectedEmployee.uid,
+              shifts: newDefaultShifts,
+            }),
+          );
+        }
+
+        const refreshedEvents = buildScheduleEvents({
+          defaultShifts: newDefaultShifts,
+          updatedShifts: newUpdatedShifts,
+          employee: selectedEmployee,
+          currentDate: currentDate,
+        });
+        dispatch(setEvents(refreshedEvents));
+        setEditShiftOpen(false);
+      }
+      return;
     }
 
-    const success = await addUpdateEmployeeSchedule(
+    // Default shift: defaults are now scoped per week, so removing this
+    // occurrence just means unsetting the day in that week's config —
+    // no separate "cancelled" marker needed.
+    const shiftWeekKey = getWeekStartKey(shiftToDelete.start);
+    const dayName = DAY_NAMES[new Date(shiftToDelete.start).getDay()];
+    const weekConfig = { ...(currentDefaultShifts[shiftWeekKey] || {}) };
+    delete weekConfig[dayName];
+
+    const updatedDefaultShifts = {
+      ...currentDefaultShifts,
+      [shiftWeekKey]: weekConfig,
+    };
+
+    const success = await addUpdateDefaultSchedule(
       selectedEmployee.uid,
-      newUpdatedShifts,
+      updatedDefaultShifts,
     );
 
     if (success) {
       dispatch(
-        setUpdatedShifts({
+        setDefaultShifts({
           employeeId: selectedEmployee.uid,
-          shifts: newUpdatedShifts,
+          shifts: updatedDefaultShifts,
         }),
       );
 
       const refreshedEvents = buildScheduleEvents({
-        defaultShifts: currentDefaultShifts,
-        updatedShifts: newUpdatedShifts,
+        defaultShifts: updatedDefaultShifts,
+        updatedShifts: allUpdatedShifts[selectedEmployee.uid] || {},
         employee: selectedEmployee,
         currentDate: currentDate,
       });

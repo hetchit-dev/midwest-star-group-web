@@ -6,9 +6,14 @@ const QUESTION_TYPES = [
   { value: 'descriptive', label: 'Descriptive (Text)' },
   { value: 'numeric', label: 'Numeric' },
   { value: 'single-select', label: 'Single Select' },
+  { value: 'single-select-hours', label: 'Single Select (with Hours)' },
   { value: 'multi-select', label: 'Multi Select' },
+  { value: 'multi-select-hours', label: 'Multi Select (with Hours)' },
   { value: 'media-upload', label: 'Media Upload' },
 ];
+
+const SELECT_TYPES = ['single-select', 'single-select-hours', 'multi-select', 'multi-select-hours'];
+const MULTI_SELECT_TYPES = ['multi-select', 'multi-select-hours'];
 
 export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDelete, loading }) {
   const [title, setTitle] = useState('');
@@ -78,7 +83,7 @@ export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDel
 
   const handleTypeChange = (newType) => {
     setType(newType);
-    if (newType !== 'multi-select') {
+    if (!MULTI_SELECT_TYPES.includes(newType)) {
       setMinSelect(1);
     }
   };
@@ -95,11 +100,11 @@ export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDel
       alert('Please enter a question title');
       return;
     }
-    if ((type === 'single-select' || type === 'multi-select') && options.length === 0) {
+    if (SELECT_TYPES.includes(type) && options.length === 0) {
       alert('Please add at least one option for select type questions');
       return;
     }
-    if (type === 'multi-select' && minSelect > options.length) {
+    if (MULTI_SELECT_TYPES.includes(type) && minSelect > options.length) {
       alert(`Minimum selections (${minSelect}) cannot exceed total options (${options.length})`);
       return;
     }
@@ -107,13 +112,13 @@ export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDel
       title: title.trim(),
       type,
       sendNotification,
-      options: type === 'single-select' || type === 'multi-select' ? options : [],
-      minSelect: type === 'multi-select' ? minSelect : null,
+      options: SELECT_TYPES.includes(type) ? options : [],
+      minSelect: MULTI_SELECT_TYPES.includes(type) ? minSelect : null,
       notes: notes.trim() || null,
     });
   };
 
-  const showOptions = type === 'single-select' || type === 'multi-select';
+  const showOptions = SELECT_TYPES.includes(type);
 
   if (!open || !question) return null;
 
@@ -246,7 +251,7 @@ export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDel
           )}
 
           {/* Minimum Selections — multi-select only */}
-          {type === 'multi-select' && (
+          {MULTI_SELECT_TYPES.includes(type) && (
             <div>
               <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
                 Minimum Selections Required
