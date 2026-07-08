@@ -13,6 +13,7 @@ import {
   FileIcon,
 } from 'lucide-react';
 import useFirebase from '../../hooks/useFirebase';
+import { TYPE, formatSelectHoursAnswer } from '../Employee/FillLogs/questionTypes';
 
 const UserLogDetail = () => {
   const navigate = useNavigate();
@@ -293,14 +294,21 @@ const UserLogDetail = () => {
 
           // Build Q&A list from user-logs if available
           const qaEntries = userLog?.logs
-            ? Object.entries(userLog.logs).map(([qId, entry]) => ({
-                id: qId,
-                question: entry.question?.title || qId,
-                questionType: entry.question?.questionType,
-                answer: Array.isArray(entry.answer)
-                  ? entry.answer.join(', ')
-                  : entry.answer || '',
-              }))
+            ? Object.entries(userLog.logs).map(([qId, entry]) => {
+                const questionType = entry.question?.questionType;
+                const hoursAnswer = formatSelectHoursAnswer(questionType, entry.answer);
+                return {
+                  id: qId,
+                  question: entry.question?.title || qId,
+                  questionType,
+                  answer:
+                    hoursAnswer !== null
+                      ? hoursAnswer
+                      : Array.isArray(entry.answer)
+                        ? entry.answer.join(', ')
+                        : entry.answer || '',
+                };
+              })
             : [];
 
           const categoryMedia = mediaByLogId[key] || [];
@@ -351,7 +359,7 @@ const UserLogDetail = () => {
               {qaEntries.length > 0 && (
                 <div className="p-6 space-y-3">
                   {qaEntries.map((qa) => {
-                    const isMediaQuestion = qa.questionType === 5;
+                    const isMediaQuestion = qa.questionType === TYPE.MEDIA_UPLOAD;
                     const hasAnswer =
                       !isMediaQuestion && qa.answer && qa.answer.trim() !== '';
 

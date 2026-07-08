@@ -25,18 +25,24 @@ import useFirebase from '../../hooks/useFirebase';
 import PageHeader from '../../ui/PageHeader';
 
 // Maps Firebase questionType (int) <-> internal type string
+// Note: 6 and 7 are new — existing ints 1-5 must never be renumbered since
+// they're already persisted on real question docs.
 const TYPE_INT_TO_STRING = {
   1: 'descriptive',
   2: 'numeric',
   3: 'single-select',
+  6: 'single-select-hours',
   4: 'multi-select',
+  7: 'multi-select-hours',
   5: 'media-upload',
 };
 const TYPE_STRING_TO_INT = {
   descriptive: 1,
   numeric: 2,
   'single-select': 3,
+  'single-select-hours': 6,
   'multi-select': 4,
+  'multi-select-hours': 7,
   'media-upload': 5,
 };
 
@@ -53,7 +59,9 @@ function getQuestionIcon(type) {
     case 'descriptive': return <FileText className="w-4 h-4" />;
     case 'numeric': return <Hash className="w-4 h-4" />;
     case 'single-select': return <CheckSquare className="w-4 h-4" />;
+    case 'single-select-hours': return <CheckSquare className="w-4 h-4" />;
     case 'multi-select': return <ListChecks className="w-4 h-4" />;
+    case 'multi-select-hours': return <ListChecks className="w-4 h-4" />;
     case 'media-upload': return <Upload className="w-4 h-4" />;
     default: return <FileText className="w-4 h-4" />;
   }
@@ -64,7 +72,9 @@ function getTypeLabel(type) {
     case 'descriptive': return 'Text';
     case 'numeric': return 'Number';
     case 'single-select': return 'Single Select';
+    case 'single-select-hours': return 'Single Select (with Hours)';
     case 'multi-select': return 'Multi Select';
+    case 'multi-select-hours': return 'Multi Select (with Hours)';
     case 'media-upload': return 'Media Upload';
     default: return type;
   }

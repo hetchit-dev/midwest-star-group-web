@@ -219,7 +219,7 @@ const EmployeeFillLogs = () => {
       const map = {};
       for (const c of cats || []) {
         const qs = await queryDataInCollection(
-          collections.questions,
+          collections.userQuestions,
           buildWhere("categoryId", queries.equalTo, c.id),
         );
         map[c.id] = (qs || []).sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
@@ -373,7 +373,10 @@ const EmployeeFillLogs = () => {
         // For media upload, store just filenames (File objects can't go to Firestore)
         const storedAnswer = isMediaUpload
           ? (Array.isArray(a) ? a.map((i) => (typeof i === "string" ? i : i?.name || "")) : [])
-          : a ?? (q.questionType === TYPE.MULTI_SELECT ? [] : "");
+          : a ??
+            ([TYPE.MULTI_SELECT, TYPE.MULTI_SELECT_HOURS].includes(q.questionType)
+              ? []
+              : "");
         const isEmpty =
           storedAnswer === undefined ||
           storedAnswer === null ||
@@ -616,7 +619,7 @@ const EmployeeFillLogs = () => {
         catAnswers={answers[category.id] || {}}
         onAnswer={(qId, value) => handleAnswer(category.id, qId, value)}
         onSave={() => submitCategory(category, qs)}
-        onBack={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+        onBack={() => setCurrentIndex(0)}
         isSubmitting={isSubmitting}
         currentIndex={currentIndex}
         totalCategories={categories.length}

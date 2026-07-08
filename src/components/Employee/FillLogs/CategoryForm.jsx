@@ -5,10 +5,12 @@ import {
   AcknowledgementInput,
   DescriptiveInput,
   MediaUploadInput,
+  MultiSelectHoursInput,
   MultiSelectInput,
   NotesBlock,
   NumericInput,
   ProgressBar,
+  SingleSelectHoursInput,
   SingleSelectInput,
   TypeBadge,
 } from "./QuestionInput";
@@ -127,6 +129,13 @@ const CategoryForm = ({
                       onChange={(v) => onAnswer(q.id, v)}
                     />
                   )}
+                  {q.questionType === TYPE.SINGLE_SELECT_HOURS && (
+                    <SingleSelectHoursInput
+                      options={q.options || []}
+                      value={answer}
+                      onChange={(v) => onAnswer(q.id, v)}
+                    />
+                  )}
                   {q.questionType === TYPE.MULTI_SELECT && ack && (
                     <AcknowledgementInput
                       options={q.options || []}
@@ -136,6 +145,14 @@ const CategoryForm = ({
                   )}
                   {q.questionType === TYPE.MULTI_SELECT && !ack && (
                     <MultiSelectInput
+                      options={q.options || []}
+                      value={Array.isArray(answer) ? answer : []}
+                      onChange={(v) => onAnswer(q.id, v)}
+                      minSelect={q.minSelect || 0}
+                    />
+                  )}
+                  {q.questionType === TYPE.MULTI_SELECT_HOURS && (
+                    <MultiSelectHoursInput
                       options={q.options || []}
                       value={Array.isArray(answer) ? answer : []}
                       onChange={(v) => onAnswer(q.id, v)}
