@@ -373,7 +373,10 @@ const EmployeeFillLogs = () => {
         // For media upload, store just filenames (File objects can't go to Firestore)
         const storedAnswer = isMediaUpload
           ? (Array.isArray(a) ? a.map((i) => (typeof i === "string" ? i : i?.name || "")) : [])
-          : a ?? (q.questionType === TYPE.MULTI_SELECT ? [] : "");
+          : a ??
+            ([TYPE.MULTI_SELECT, TYPE.MULTI_SELECT_HOURS].includes(q.questionType)
+              ? []
+              : "");
         const isEmpty =
           storedAnswer === undefined ||
           storedAnswer === null ||

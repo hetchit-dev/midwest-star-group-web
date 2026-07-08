@@ -16,22 +16,26 @@ import { TYPE } from "./questionTypes";
 function typeIcon(qt, ack) {
   if (ack) return <ShieldCheck className="w-3.5 h-3.5" />;
   switch (qt) {
-    case TYPE.NUMERIC:       return <Hash className="w-3.5 h-3.5" />;
-    case TYPE.SINGLE_SELECT: return <CheckSquare className="w-3.5 h-3.5" />;
-    case TYPE.MULTI_SELECT:  return <ListChecks className="w-3.5 h-3.5" />;
-    case TYPE.MEDIA_UPLOAD:  return <Upload className="w-3.5 h-3.5" />;
-    default:                 return <FileText className="w-3.5 h-3.5" />;
+    case TYPE.NUMERIC:             return <Hash className="w-3.5 h-3.5" />;
+    case TYPE.SINGLE_SELECT:       return <CheckSquare className="w-3.5 h-3.5" />;
+    case TYPE.SINGLE_SELECT_HOURS: return <CheckSquare className="w-3.5 h-3.5" />;
+    case TYPE.MULTI_SELECT:        return <ListChecks className="w-3.5 h-3.5" />;
+    case TYPE.MULTI_SELECT_HOURS:  return <ListChecks className="w-3.5 h-3.5" />;
+    case TYPE.MEDIA_UPLOAD:        return <Upload className="w-3.5 h-3.5" />;
+    default:                       return <FileText className="w-3.5 h-3.5" />;
   }
 }
 
 function typeLabel(qt, ack) {
   if (ack) return "Acknowledgement";
   switch (qt) {
-    case TYPE.NUMERIC:       return "Number";
-    case TYPE.SINGLE_SELECT: return "Single select";
-    case TYPE.MULTI_SELECT:  return "Multi select";
-    case TYPE.MEDIA_UPLOAD:  return "Media upload";
-    default:                 return "Text";
+    case TYPE.NUMERIC:             return "Number";
+    case TYPE.SINGLE_SELECT:       return "Single select";
+    case TYPE.SINGLE_SELECT_HOURS: return "Single select (hours)";
+    case TYPE.MULTI_SELECT:        return "Multi select";
+    case TYPE.MULTI_SELECT_HOURS:  return "Multi select (hours)";
+    case TYPE.MEDIA_UPLOAD:        return "Media upload";
+    default:                       return "Text";
   }
 }
 
@@ -114,6 +118,68 @@ export function SingleSelectInput({ options, value, onChange }) {
   );
 }
 
+// Single select where the chosen option also needs an hours value attached.
+// Answer shape: { option: string, hours: number|"" } | null
+export function SingleSelectHoursInput({ options, value, onChange }) {
+  const selectedOption = value?.option ?? "";
+
+  const select = (opt) => {
+    onChange(selectedOption === opt ? null : { option: opt, hours: "" });
+  };
+
+  const updateHours = (hours) => {
+    if (!value?.option) return;
+    onChange({ ...value, hours });
+  };
+
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {(options || []).map((opt) => {
+          const selected = selectedOption === opt;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => select(opt)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium text-left transition-all ${
+                selected
+                  ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm"
+                  : "border-border bg-surface text-primary-800 hover:border-primary-300 hover:bg-primary-50/50"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-colors ${
+                  selected ? "border-primary-500 bg-primary-500" : "border-muted-dark"
+                }`}
+              >
+                {selected && <span className="w-1.5 h-1.5 rounded-full bg-white block" />}
+              </span>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedOption && (
+        <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-border bg-background">
+          <span className="flex-1 text-sm text-primary-800 truncate">{selectedOption}</span>
+          <input
+            type="number"
+            min="0"
+            step="0.25"
+            value={value?.hours ?? ""}
+            onChange={(e) => updateHours(e.target.value === "" ? "" : Number(e.target.value))}
+            placeholder="Hours"
+            className="w-24 px-3 py-1.5 rounded-lg border border-border bg-surface text-sm text-primary-800 text-right focus:outline-none focus:ring-2 focus:ring-primary-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          />
+          <span className="text-xs text-muted-dark shrink-0">hrs</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MultiSelectInput({ options, value = [], onChange, minSelect = 0 }) {
   const toggle = (opt) => {
     const next = value.includes(opt)
@@ -170,6 +236,98 @@ export function MultiSelectInput({ options, value = [], onChange, minSelect = 0 
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// Multi select where each selected option also needs its own hours value.
+// Answer shape: Array<{ option: string, hours: number|"" }>
+export function MultiSelectHoursInput({ options, value = [], onChange, minSelect = 0 }) {
+  const selectedOptions = value.map((v) => v.option);
+
+  const toggle = (opt) => {
+    const next = selectedOptions.includes(opt)
+      ? value.filter((v) => v.option !== opt)
+      : [...value, { option: opt, hours: "" }];
+    onChange(next);
+  };
+
+  const updateHours = (opt, hours) => {
+    onChange(value.map((v) => (v.option === opt ? { ...v, hours } : v)));
+  };
+
+  return (
+    <div className="mt-3 space-y-3">
+      {minSelect > 0 && (
+        <p className="text-xs text-muted-dark mb-1">
+          Select at least {minSelect} option{minSelect !== 1 ? "s" : ""}
+          {value.length > 0 && (
+            <span className="ml-1 text-primary-600 font-medium">
+              ({value.length} selected)
+            </span>
+          )}
+        </p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {(options || []).map((opt) => {
+          const checked = selectedOptions.includes(opt);
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => toggle(opt)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium text-left transition-all ${
+                checked
+                  ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm"
+                  : "border-border bg-surface text-primary-800 hover:border-primary-300 hover:bg-primary-50/50"
+              }`}
+            >
+              <span
+                className={`w-4 h-4 rounded border-2 shrink-0 flex items-center justify-center transition-colors ${
+                  checked ? "border-primary-500 bg-primary-500" : "border-muted-dark"
+                }`}
+              >
+                {checked && (
+                  <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 10 10" fill="none">
+                    <path
+                      d="M1.5 5l2.5 2.5 5-5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </span>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+
+      {value.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <p className="text-xs font-medium text-muted-dark">Hours per selection</p>
+          {value.map(({ option, hours }) => (
+            <div
+              key={option}
+              className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-border bg-background"
+            >
+              <span className="flex-1 text-sm text-primary-800 truncate">{option}</span>
+              <input
+                type="number"
+                min="0"
+                step="0.25"
+                value={hours ?? ""}
+                onChange={(e) => updateHours(option, e.target.value === "" ? "" : Number(e.target.value))}
+                placeholder="Hours"
+                className="w-24 px-3 py-1.5 rounded-lg border border-border bg-surface text-sm text-primary-800 text-right focus:outline-none focus:ring-2 focus:ring-primary-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <span className="text-xs text-muted-dark shrink-0">hrs</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
