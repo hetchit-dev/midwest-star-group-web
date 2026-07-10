@@ -1,40 +1,41 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import "./App.css";
-import SideBar from "./components/SideBar";
-import Body from "./components/Body";
-import Dashboard from "./components/Dashboard/Dashboard";
-import Schedule from "./components/Schedule/Schedule";
-import Scheduler from "./components/Scheduler";
-import Categories from "./components/Categories/Categories";
-import Login from "./components/Login";
-import Register from "./components//Register";
-import { useDispatch, useSelector } from "react-redux";
-import { useEffect } from "react";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { clearUser, listenToAuthChanges } from "./store/authSlice";
-import { app } from "../firebase-config";
-import ForgotPassword from "./components/ForgotPassword";
-import Profile from "./components/Profile";
-import UserLogsSummary from "./components/UserLogs/UserLogsSummary";
-import UserLogDetail from "./components/UserLogs/UserLogDetail";
-import Trainings from "./components/Trainings/Trainings";
-import Employees from "./components/Employees/Employees";
-import EmployeeDetail from "./components/Employees/EmployeeDetail";
-import PrivacyPolicy from "./components/PrivacyPolicy";
-import TermsOfService from "./components/TermsOfService";
-import DeleteAccount from "./components/DeleteAccount";
-import AddToHomeScreen from "./components/AddToHomeScreen";
-import { AddToHomeScreenProvider } from "./context/AddToHomeScreenContext";
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import './App.css';
+import SideBar from './components/SideBar';
+import Body from './components/Body';
+import Dashboard from './components/Dashboard/Dashboard';
+import Schedule from './components/Schedule/Schedule';
+import Scheduler from './components/Scheduler';
+import Categories from './components/Categories/Categories';
+import Login from './components/Login';
+import Register from './components//Register';
+import { useDispatch, useSelector } from 'react-redux';
+import { useEffect } from 'react';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { Loader2 } from 'lucide-react';
+import { clearUser, listenToAuthChanges } from './store/authSlice';
+import { app } from '../firebase-config';
+import ForgotPassword from './components/ForgotPassword';
+import Profile from './components/Profile';
+import UserLogsSummary from './components/UserLogs/UserLogsSummary';
+import UserLogDetail from './components/UserLogs/UserLogDetail';
+import Trainings from './components/Trainings/Trainings';
+import Employees from './components/Employees/Employees';
+import EmployeeDetail from './components/Employees/EmployeeDetail';
+import PrivacyPolicy from './components/PrivacyPolicy';
+import TermsOfService from './components/TermsOfService';
+import DeleteAccount from './components/DeleteAccount';
+import AddToHomeScreen from './components/AddToHomeScreen';
+import { AddToHomeScreenProvider } from './context/AddToHomeScreenContext';
 // Employee components
-import EmployeeDashboard from "./components/Employee/EmployeeDashboard";
-import EmployeeLogs from "./components/Employee/EmployeeLogs";
-import EmployeeWallet from "./components/Employee/EmployeeWallet";
-import EmployeeSchedule from "./components/Employee/EmployeeSchedule";
-import EmployeeFillLogs from "./components/Employee/EmployeeFillLogs";
+import EmployeeDashboard from './components/Employee/EmployeeDashboard';
+import EmployeeLogs from './components/Employee/EmployeeLogs';
+import EmployeeWallet from './components/Employee/EmployeeWallet';
+import EmployeeSchedule from './components/Employee/EmployeeSchedule';
+import EmployeeFillLogs from './components/Employee/EmployeeFillLogs';
 
 function App() {
   const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
+  const { user, loading } = useSelector((state) => state.auth);
 
   useEffect(() => {
     dispatch(listenToAuthChanges());
@@ -51,6 +52,14 @@ function App() {
 
     return () => unsubscribe();
   }, [dispatch]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      </div>
+    );
+  }
 
   return (
     <AddToHomeScreenProvider>
@@ -75,7 +84,7 @@ function App() {
             element={user ? <Body /> : <Navigate to="/login" replace />}
           >
             {/* Admin Routes */}
-            {user?.role === "admin" && (
+            {user?.role === 'admin' && (
               <>
                 <Route index element={<Dashboard />} />
                 <Route path="schedule" element={<Schedule />} />
@@ -93,7 +102,7 @@ function App() {
             )}
 
             {/* Employee Routes */}
-            {user?.role === "user" && (
+            {user?.role === 'user' && (
               <>
                 <Route index element={<EmployeeDashboard />} />
                 <Route path="logs" element={<EmployeeLogs />} />
