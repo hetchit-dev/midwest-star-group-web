@@ -364,11 +364,14 @@ const Categories = () => {
           </div>
           <div className="p-4">
             {categoriesLoading ? (
-              <div className="flex justify-center py-8">
+              <div className="flex items-center justify-center gap-2 py-8">
                 <div
                   className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
                   style={{ borderColor: colors.secondary }}
                 />
+                <span className="text-sm" style={{ color: colors.slateGrayMedium }}>
+                  Loading categories...
+                </span>
               </div>
             ) : categories.length === 0 ? (
               <p className="text-sm text-center py-8" style={{ color: colors.slateGrayMedium }}>
@@ -518,11 +521,14 @@ const Categories = () => {
                 </p>
               </div>
             ) : questionsLoading ? (
-              <div className="flex justify-center py-16">
+              <div className="flex items-center justify-center gap-2 py-16">
                 <div
                   className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
                   style={{ borderColor: colors.secondary }}
                 />
+                <span className="text-sm" style={{ color: colors.slateGrayMedium }}>
+                  Loading questions...
+                </span>
               </div>
             ) : questions.length > 0 ? (
               <div className="space-y-3">

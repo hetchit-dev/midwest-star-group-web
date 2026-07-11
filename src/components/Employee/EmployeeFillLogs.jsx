@@ -624,8 +624,9 @@ const EmployeeFillLogs = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-2 text-muted-dark">
         <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+        <span className="text-sm">Loading inspection...</span>
       </div>
     );
   }
