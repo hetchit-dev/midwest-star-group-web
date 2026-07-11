@@ -55,8 +55,9 @@ function App() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex flex-col items-center justify-center gap-2 h-screen text-muted-dark">
         <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+        <span className="text-sm">Loading...</span>
       </div>
     );
   }

@@ -90,11 +90,14 @@ const Employees = () => {
 
       {/* Content */}
       {loading ? (
-        <div className="flex justify-center py-20">
+        <div className="flex items-center justify-center gap-2 py-20">
           <div
-            className="w-7 h-7 border-2 border-t-transparent rounded-full animate-spin"
+            className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
             style={{ borderColor: colors.secondary }}
           />
+          <span className="text-sm" style={{ color: colors.slateGrayMedium }}>
+            Loading employees...
+          </span>
         </div>
       ) : filteredEmployees.length === 0 ? (
         <div
