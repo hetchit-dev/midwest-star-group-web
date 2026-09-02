@@ -1,42 +1,11 @@
 import { useNavigate } from 'react-router';
-import { PieChart, Pie, ResponsiveContainer, Tooltip } from 'recharts';
-
-const RADIAN = Math.PI / 180;
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 const ALL_STATUSES = [
   { name: 'Completed', key: 'completed', statusParam: 'completed', color: '#357074' },
   { name: 'In Progress', key: 'started', statusParam: 'started', color: '#5f9699' },
   { name: 'Not Started', key: 'notStarted', statusParam: 'not-started', color: '#607d8b' },
 ];
-
-const STATUS_PARAM_BY_NAME = Object.fromEntries(
-  ALL_STATUSES.map((s) => [s.name, s.statusParam]),
-);
-
-const renderCustomLabel = ({ cx, cy, midAngle, outerRadius, name, percent }) => {
-  const radius = outerRadius + 30;
-  const x = cx + radius * Math.cos(-midAngle * RADIAN);
-  const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-  return (
-    <text
-      x={x}
-      y={y}
-      fill={
-        name === 'Completed'
-          ? '#357074'
-          : name === 'In Progress'
-            ? '#5f9699'
-            : '#607d8b'
-      }
-      textAnchor={x > cx ? 'start' : 'end'}
-      dominantBaseline="central"
-      style={{ fontSize: '12px', fontWeight: '600' }}
-    >
-      {`${name}: ${(percent * 100).toFixed(0)}%`}
-    </text>
-  );
-};
 
 const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
@@ -52,15 +21,15 @@ const CustomTooltip = ({ active, payload }) => {
 export default function StatusPieChart({ stats }) {
   const navigate = useNavigate();
 
-  const handleSliceClick = ({ name }) => {
-    const param = STATUS_PARAM_BY_NAME[name];
-    navigate(param ? `/logs?status=${param}` : '/logs');
+  const goToStatus = (statusParam) => {
+    navigate(statusParam ? `/logs?status=${statusParam}` : '/logs');
   };
 
   const allData = ALL_STATUSES.map((s) => ({
     name: s.name,
     value: stats[s.key]?.length ?? 0,
     fill: s.color,
+    statusParam: s.statusParam,
   }));
 
   const total = allData.reduce((sum, d) => sum + d.value, 0);
@@ -73,7 +42,7 @@ export default function StatusPieChart({ stats }) {
           Status Distribution
         </h3>
         <button
-          onClick={() => navigate('/logs')}
+          onClick={() => goToStatus()}
           className="px-3 py-1.5 rounded-md text-xs font-semibold border border-primary-500 text-primary-500 hover:bg-primary-50 transition-colors"
         >
           View Logs
@@ -86,24 +55,58 @@ export default function StatusPieChart({ stats }) {
         </div>
       ) : (
         <>
-          <ResponsiveContainer width="100%" height={300}>
+          {/* No on-chart radiating labels — on narrow/mobile widths they
+              overflow the SVG and get clipped. A legend below reads reliably
+              at any width instead. */}
+          <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie
                 data={chartData}
+                dataKey="value"
+                nameKey="name"
                 cx="50%"
                 cy="50%"
-                labelLine={false}
-                label={renderCustomLabel}
-                outerRadius={80}
-                dataKey="value"
-                onClick={handleSliceClick}
+                innerRadius={60}
+                outerRadius={90}
+                onClick={(entry) => goToStatus(entry.statusParam)}
                 style={{ cursor: 'pointer' }}
-              />
+                stroke="none"
+              >
+                {chartData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Pie>
               <Tooltip content={<CustomTooltip />} />
             </PieChart>
           </ResponsiveContainer>
-          <p className="text-xs text-center text-muted-dark mt-2">
-            Click on a slice to view detailed logs
+
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {allData.map((d) => (
+              <button
+                key={d.name}
+                type="button"
+                onClick={() => goToStatus(d.statusParam)}
+                disabled={d.value === 0}
+                className="flex items-center gap-2 p-2 rounded-md border border-border bg-background text-left hover:bg-primary-50 transition-colors disabled:opacity-50 disabled:hover:bg-background disabled:cursor-default"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: d.fill }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-medium text-primary-700 truncate">
+                    {d.name}
+                  </span>
+                  <span className="block text-xs text-muted-dark">
+                    {d.value} ({total > 0 ? Math.round((d.value / total) * 100) : 0}%)
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs text-center text-muted-dark mt-3">
+            Click a slice or status to view detailed logs
           </p>
         </>
       )}

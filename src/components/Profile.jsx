@@ -153,9 +153,14 @@ const Profile = () => {
   const handleSendVerification = async () => {
     try {
       await sendEmailVerification(firebaseUser);
-      setProfileSuccess('Verification email sent.');
-    } catch {
-      setProfileError('Failed to send verification email.');
+      setProfileSuccess(`Verification email sent to ${firebaseUser.email}.`);
+    } catch (err) {
+      console.error('sendEmailVerification error:', err);
+      setProfileError(
+        err.code === 'auth/too-many-requests'
+          ? 'Too many requests — please wait a bit before trying again.'
+          : `Failed to send verification email${err.code ? ` (${err.code})` : ''}.`,
+      );
     }
   };
 
