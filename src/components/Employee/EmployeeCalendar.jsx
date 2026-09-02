@@ -94,6 +94,9 @@ const ShiftCard = ({ event, now }) => {
   const isPast = event.end < now;
   const c = shiftTypeColors(event.type, isPast);
   const name = getShiftName(event);
+  // Labels attached to the shift replace the Default/Modified/Custom badge;
+  // shifts saved without labels keep showing their type.
+  const labels = Array.isArray(event.shift?.labels) ? event.shift.labels : [];
   const badge = getTypeBadge(event.type);
   const dur = formatDuration(event.start, event.end);
 
@@ -111,10 +114,24 @@ const ShiftCard = ({ event, now }) => {
             {formatTime(event.start)} – {formatTime(event.end)}
             <span className="ml-2 opacity-60">{dur}</span>
           </p>
+          {labels.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {labels.map((label) => (
+                <span
+                  key={label.id}
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${c.badge}`}
+                >
+                  {label.title}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-        <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${c.badge}`}>
-          {badge}
-        </span>
+        {labels.length === 0 && (
+          <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${c.badge}`}>
+            {badge}
+          </span>
+        )}
       </div>
     </div>
   );

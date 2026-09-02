@@ -18,6 +18,7 @@ import Profile from "./components/Profile";
 import UserLogsSummary from "./components/UserLogs/UserLogsSummary";
 import UserLogDetail from "./components/UserLogs/UserLogDetail";
 import Trainings from "./components/Trainings/Trainings";
+import ShiftLabels from "./components/ShiftLabels/ShiftLabels";
 import Employees from "./components/Employees/Employees";
 import EmployeeDetail from "./components/Employees/EmployeeDetail";
 import PrivacyPolicy from "./components/PrivacyPolicy";
@@ -84,6 +85,7 @@ function App() {
                 <Route path="logs" element={<UserLogsSummary />} />
                 <Route path="logs/:logId" element={<UserLogDetail />} />
                 <Route path="trainings" element={<Trainings />} />
+                <Route path="shift-labels" element={<ShiftLabels />} />
                 <Route path="employees" element={<Employees />} />
                 <Route
                   path="employees/:employeeId"

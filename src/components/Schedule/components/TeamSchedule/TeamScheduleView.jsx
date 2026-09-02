@@ -2,7 +2,6 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import useTeamSchedule from './useTeamSchedule';
 import WeekNavigation from './WeekNavigation';
-import ShiftLegend from './ShiftLegend';
 import DayCard from './DayCard';
 
 const TeamScheduleView = () => {
@@ -27,8 +26,6 @@ const TeamScheduleView = () => {
         goToCurrentWeek={goToCurrentWeek}
         goToDate={goToDate}
       />
-
-      <ShiftLegend />
 
       {loadingSchedules && (
         <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-dark">

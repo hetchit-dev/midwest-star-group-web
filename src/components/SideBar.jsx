@@ -11,6 +11,7 @@ import {
   LogOut,
   ClipboardList,
   GraduationCap,
+  Tags,
   Users,
   Download,
   Share,
@@ -43,6 +44,7 @@ const SideBar = () => {
     { path: "/scheduler", label: "Scheduler", icon: Clock },
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/trainings", label: "Trainings", icon: GraduationCap },
+    { path: "/shift-labels", label: "Shift Labels", icon: Tags },
   ];
 
   const employeeNavItems = [

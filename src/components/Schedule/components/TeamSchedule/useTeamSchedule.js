@@ -140,6 +140,7 @@ const useTeamSchedule = () => {
             startTime: formatTime(shiftData.start),
             endTime: formatTime(shiftData.end),
             shiftType,
+            labels: Array.isArray(shiftData.labels) ? shiftData.labels : [],
           });
         }
       }
