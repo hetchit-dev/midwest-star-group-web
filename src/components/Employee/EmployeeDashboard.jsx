@@ -5,34 +5,33 @@ import {
   AlertCircle,
   TrendingUp,
   DollarSign,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../../ui/Card';
-import PageHeader from '../../ui/PageHeader';
-import { useSelector } from 'react-redux';
-import { useEffect, useState } from 'react';
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/Card";
+import PageHeader from "../../ui/PageHeader";
+import { useSelector } from "react-redux";
+import { useEffect, useState } from "react";
 import {
   collection,
   getDocs,
   query,
   where,
   getFirestore,
-} from 'firebase/firestore';
-import { app } from '../../../firebase-config';
-import { toDateKey } from '../../utils/dateUtils';
-import EmployeePieChart from '../Employee/EmployeePieChart';
-import { buildScheduleEvents } from '../Schedule/helper/buildScheduleEvents';
-import ShiftBanner from './Dashboard/ShiftBanner';
-import TaskList from './Dashboard/TaskList';
-import TrainingsSection from './Dashboard/TrainingsSection';
+} from "firebase/firestore";
+import { app } from "../../../firebase-config";
+import { toDateKey } from "../../utils/dateUtils";
+import EmployeePieChart from "../Employee/EmployeePieChart";
+import { buildScheduleEvents } from "../Schedule/helper/buildScheduleEvents";
+import ShiftBanner from "./Dashboard/ShiftBanner";
+import TaskList from "./Dashboard/TaskList";
 
 const db = getFirestore(app);
 
-const SummaryCard = ({ title, icon: Icon, value, variant = 'primary' }) => {
+const SummaryCard = ({ title, icon: Icon, value, variant = "primary" }) => {
   const variants = {
-    primary: 'bg-primary-50 text-primary-700 border-primary-200',
-    success: 'bg-green-50 text-green-700 border-green-200',
-    warning: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-    muted: 'bg-muted-light text-muted-dark border-border',
+    primary: "bg-primary-50 text-primary-700 border-primary-200",
+    success: "bg-green-50 text-green-700 border-green-200",
+    warning: "bg-yellow-50 text-yellow-700 border-yellow-200",
+    muted: "bg-muted-light text-muted-dark border-border",
   };
 
   return (
@@ -77,12 +76,12 @@ const EmployeeDashboard = () => {
         const [dailySnapshot, categoriesSnapshot] = await Promise.all([
           getDocs(
             query(
-              collection(db, 'user-daily-logs'),
-              where('userId', '==', user.uid),
-              where('date', '==', todayString),
+              collection(db, "user-daily-logs"),
+              where("userId", "==", user.uid),
+              where("date", "==", todayString),
             ),
           ),
-          getDocs(collection(db, 'user-categories')),
+          getDocs(collection(db, "user-categories")),
         ]);
 
         const categoriesList = categoriesSnapshot.docs.map((d) => ({
@@ -93,8 +92,8 @@ const EmployeeDashboard = () => {
           categoriesList.map((c) =>
             getDocs(
               query(
-                collection(db, 'user-questions'),
-                where('categoryId', '==', c.id),
+                collection(db, "user-questions"),
+                where("categoryId", "==", c.id),
               ),
             ).then((snap) => snap.size),
           ),
@@ -120,7 +119,7 @@ const EmployeeDashboard = () => {
         }
 
         const walletSnapshot = await getDocs(
-          query(collection(db, 'user-wallet'), where('userId', '==', user.uid)),
+          query(collection(db, "user-wallet"), where("userId", "==", user.uid)),
         );
         setStats((prev) => ({
           ...prev,
@@ -129,8 +128,8 @@ const EmployeeDashboard = () => {
 
         const scheduleSnapshot = await getDocs(
           query(
-            collection(db, 'user-schedule'),
-            where('employeeId', '==', user.uid),
+            collection(db, "user-schedule"),
+            where("employeeId", "==", user.uid),
           ),
         );
 
@@ -183,7 +182,7 @@ const EmployeeDashboard = () => {
 
           let assignedToday = null;
           const customToday = todaysEvents.find(
-            (e) => e.type === 'custom' || e.type === 'modified',
+            (e) => e.type === "custom" || e.type === "modified",
           );
           if (customToday) {
             assignedToday = customToday;
@@ -206,7 +205,7 @@ const EmployeeDashboard = () => {
           setIsShiftOngoing(true);
         }
       } catch (err) {
-        console.error('Error fetching stats:', err);
+        console.error("Error fetching stats:", err);
         setFetchError(true);
       } finally {
         setIsLoading(false);
@@ -227,13 +226,13 @@ const EmployeeDashboard = () => {
       : Math.round((stats.completedLogs / stats.todaysLogs) * 100);
 
   const formatTime = (date) =>
-    date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
   const formatDate = (date) =>
-    date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
+    date.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
     });
 
   if (isLoading) {
@@ -387,8 +386,6 @@ const EmployeeDashboard = () => {
           </CardContent>
         </Card>
       </div>
-
-      <TrainingsSection uid={user?.uid} />
     </div>
   );
 };

@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import useFirebase from './useFirebase';
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  getFirestore,
+} from 'firebase/firestore';
+import { app } from '../../firebase-config';
+
+const db = getFirestore(app);
 
 /**
  * Read-only access to the trainings assigned to a single employee.
@@ -14,106 +23,94 @@ import useFirebase from './useFirebase';
  *    web app, but entries are also resolved by doc id or `{ id, title }`
  *    object so a differently-shaped write still renders.
  *
- * An entry with no catalog match is still listed, just without a description.
+ * Firestore is queried directly rather than through useFirebase because that
+ * hook swallows every error and returns [], which makes a permission failure
+ * indistinguishable from "nothing assigned". Here the error reaches the UI.
  */
 const useEmployeeTrainings = (uid) => {
-  const {
-    collections,
-    queries,
-    buildWhere,
-    queryDataInCollection,
-    getAllDataFromCollection,
-  } = useFirebase();
-
   const [trainings, setTrainings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchTrainings = async () => {
+  useEffect(() => {
     if (!uid) {
       setTrainings([]);
       setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    const fetchTrainings = async () => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const [catalog, docsByUserId, docsByUid] = await Promise.all([
-        getAllDataFromCollection(collections.trainings),
-        queryDataInCollection(
-          collections.userTrainings,
-          buildWhere('userId', queries.equalTo, uid),
-        ),
-        queryDataInCollection(
-          collections.userTrainings,
-          buildWhere('uid', queries.equalTo, uid),
-        ),
-      ]);
+      try {
+        const [catalogSnap, byUserIdSnap, byUidSnap] = await Promise.all([
+          getDocs(collection(db, 'trainings')),
+          getDocs(
+            query(collection(db, 'user-trainings'), where('userId', '==', uid)),
+          ),
+          getDocs(
+            query(collection(db, 'user-trainings'), where('uid', '==', uid)),
+          ),
+        ]);
 
-      // Merge the two owner-field queries, deduplicating by doc id
-      const docMap = new Map();
-      [...(docsByUserId || []), ...(docsByUid || [])].forEach((d) =>
-        docMap.set(d.id, d),
-      );
-      const userTrainingDocs = Array.from(docMap.values());
+        const catalog = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-      const assigned = userTrainingDocs.flatMap((d) =>
-        Array.isArray(d.trainings) ? d.trainings : [],
-      );
-
-      const resolved = assigned.map((entry) => {
-        // Entry may be a title string, a training doc id, or { id, title }
-        const title = typeof entry === 'string' ? entry : entry?.title;
-        const entryId = typeof entry === 'string' ? entry : entry?.id;
-
-        const match = (catalog || []).find(
-          (t) => t.title === title || t.id === entryId,
+        // Merge the two owner-field queries, deduplicating by doc id
+        const docMap = new Map();
+        [...byUserIdSnap.docs, ...byUidSnap.docs].forEach((d) =>
+          docMap.set(d.id, d.data()),
         );
 
-        return {
-          id: match?.id ?? entryId ?? title,
-          title: match?.title ?? title ?? 'Untitled training',
-          description: match?.description ?? '',
-        };
-      });
-
-      // Same training assigned twice shouldn't render twice
-      const seen = new Set();
-      setTrainings(
-        resolved.filter((t) => {
-          if (seen.has(t.id)) return false;
-          seen.add(t.id);
-          return true;
-        }),
-      );
-
-      if (userTrainingDocs.length === 0) {
-        console.info(
-          '[useEmployeeTrainings] no user-trainings doc found for uid',
-          uid,
+        const assigned = Array.from(docMap.values()).flatMap((d) =>
+          Array.isArray(d.trainings) ? d.trainings : [],
         );
+
+        const resolved = assigned.map((entry) => {
+          // Entry may be a title string, a training doc id, or { id, title }
+          const title = typeof entry === 'string' ? entry : entry?.title;
+          const entryId = typeof entry === 'string' ? entry : entry?.id;
+
+          const match = catalog.find(
+            (t) => t.title === title || t.id === entryId,
+          );
+
+          return {
+            id: match?.id ?? entryId ?? title,
+            title: match?.title ?? title ?? 'Untitled training',
+            description: match?.description ?? '',
+          };
+        });
+
+        // Same training assigned twice shouldn't render twice
+        const seen = new Set();
+        setTrainings(
+          resolved.filter((t) => {
+            if (seen.has(t.id)) return false;
+            seen.add(t.id);
+            return true;
+          }),
+        );
+
+        if (docMap.size === 0) {
+          console.info(
+            '[useEmployeeTrainings] no user-trainings doc matched uid',
+            uid,
+          );
+        }
+      } catch (err) {
+        console.error('[useEmployeeTrainings] failed to load trainings', err);
+        setError(err);
+        setTrainings([]);
       }
-    } catch (err) {
-      console.error('[useEmployeeTrainings] failed to load trainings', err);
-      setError(err);
-      setTrainings([]);
-    }
 
-    setIsLoading(false);
-  };
+      setIsLoading(false);
+    };
 
-  useEffect(() => {
     fetchTrainings();
   }, [uid]);
 
-  return {
-    trainings,
-    isLoading,
-    error,
-    fetchTrainings,
-  };
+  return { trainings, isLoading, error };
 };
 
 export default useEmployeeTrainings;
