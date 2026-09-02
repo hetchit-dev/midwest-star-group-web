@@ -22,7 +22,8 @@ import { toDateKey } from '../../utils/dateUtils';
 import EmployeePieChart from '../Employee/EmployeePieChart';
 import { buildScheduleEvents } from '../Schedule/helper/buildScheduleEvents';
 import ShiftBanner from './Dashboard/ShiftBanner';
-import YesterdaySummary from './Dashboard/YesterdaySummary';
+import TaskList from './Dashboard/TaskList';
+import TrainingsSection from './Dashboard/TrainingsSection';
 
 const db = getFirestore(app);
 
@@ -60,13 +61,10 @@ const EmployeeDashboard = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
-  const [yesterdayLog, setYesterdayLog] = useState(null);
-  const [yesterdayCategoryLogs, setYesterdayCategoryLogs] = useState([]);
   const [isShiftOngoing, setIsShiftOngoing] = useState(false);
   const [currentShift, setCurrentShift] = useState(null);
   const [todayShift, setTodayShift] = useState(null);
   const [nextShift, setNextShift] = useState(null);
-  const [isAccordionOpen, setIsAccordionOpen] = useState(true);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -223,40 +221,6 @@ const EmployeeDashboard = () => {
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (!user?.uid) return;
-
-    const fetchYesterdayLog = async () => {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-
-      const snapshot = await getDocs(
-        query(
-          collection(db, 'user-daily-logs'),
-          where('userId', '==', user.uid),
-          where('date', '==', toDateKey(yesterday)),
-        ),
-      );
-
-      if (snapshot.empty) return;
-
-      const log = { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
-      setYesterdayLog(log);
-
-      if (log.logs) {
-        setYesterdayCategoryLogs(
-          Object.values(log.logs).map((entry) => ({
-            ...entry,
-            timestamp: log.timestamp,
-            isPaid: !!log.paymentAmount && log.paymentRecorded,
-          })),
-        );
-      }
-    };
-
-    fetchYesterdayLog();
-  }, [user?.uid]);
-
   const completionRate =
     stats.todaysLogs === 0
       ? 0
@@ -364,72 +328,67 @@ const EmployeeDashboard = () => {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <CheckCircle2 className="w-4 h-4 text-green-600" />
-                Today's Completion Rate
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-end justify-between mb-2">
-                <span className="text-3xl font-bold">{completionRate}%</span>
-                <span className="text-sm text-muted-dark">
-                  {stats.completedLogs}/{stats.todaysLogs} categories
-                </span>
-              </div>
-              <div className="w-full bg-white border border-border rounded-full h-2.5">
-                <div
-                  className="bg-green-500 h-2.5 rounded-full transition-all duration-500"
-                  style={{ width: `${completionRate}%` }}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Clock className="w-4 h-4 text-yellow-600" />
-                Schedule
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {nextShift ? (
-                <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-dark mb-1">
-                    Next Shift
-                  </p>
-                  <p className="font-semibold text-primary-700">
-                    {nextShift.shift?.name || nextShift.title || 'Shift'}
-                  </p>
-                  <p className="text-sm text-muted-dark mt-1">
-                    {formatDate(nextShift.start)}
-                  </p>
-                  <p className="text-sm text-muted-dark">
-                    {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-3xl font-bold">{stats.upcomingShifts}</p>
-                  <p className="text-xs text-muted-dark mt-1">
-                    Upcoming shifts
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <TaskList />
       </div>
 
-      <YesterdaySummary
-        yesterdayLog={yesterdayLog}
-        yesterdayCategoryLogs={yesterdayCategoryLogs}
-        isOpen={isAccordionOpen}
-        onToggle={() => setIsAccordionOpen((o) => !o)}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-green-600" />
+              Today's Completion Rate
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="flex items-end justify-between mb-2">
+              <span className="text-3xl font-bold">{completionRate}%</span>
+              <span className="text-sm text-muted-dark">
+                {stats.completedLogs}/{stats.todaysLogs} categories
+              </span>
+            </div>
+            <div className="w-full bg-white border border-border rounded-full h-2.5">
+              <div
+                className="bg-green-500 h-2.5 rounded-full transition-all duration-500"
+                style={{ width: `${completionRate}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Clock className="w-4 h-4 text-yellow-600" />
+              Schedule
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {nextShift ? (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-dark mb-1">
+                  Next Shift
+                </p>
+                <p className="font-semibold text-primary-700">
+                  {nextShift.shift?.name || nextShift.title || 'Shift'}
+                </p>
+                <p className="text-sm text-muted-dark mt-1">
+                  {formatDate(nextShift.start)}
+                </p>
+                <p className="text-sm text-muted-dark">
+                  {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-3xl font-bold">{stats.upcomingShifts}</p>
+                <p className="text-xs text-muted-dark mt-1">Upcoming shifts</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <TrainingsSection uid={user?.uid} />
     </div>
   );
 };

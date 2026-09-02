@@ -16,6 +16,7 @@ import {
   Download,
   Share,
   Wallet,
+  ListTodo,
 } from "lucide-react";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -46,6 +47,7 @@ const SideBar = () => {
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/trainings", label: "Trainings", icon: GraduationCap },
     { path: "/shift-labels", label: "Shift Labels", icon: Tags },
+    { path: "/tasks", label: "Tasks", icon: ListTodo },
   ];
 
   const employeeNavItems = [
