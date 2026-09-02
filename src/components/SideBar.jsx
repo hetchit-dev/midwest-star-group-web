@@ -53,6 +53,7 @@ const SideBar = () => {
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/wallet", label: "Wallet", icon: Wallet },
     { path: "/schedule", label: "Schedule", icon: Calendar },
+    { path: "/trainings", label: "Trainings", icon: GraduationCap },
   ];
 
   const navItems = user?.role === "user" ? employeeNavItems : adminNavItems;

@@ -33,6 +33,7 @@ import EmployeeLogs from './components/Employee/EmployeeLogs';
 import EmployeeWallet from './components/Employee/EmployeeWallet';
 import EmployeeSchedule from './components/Employee/EmployeeSchedule';
 import EmployeeFillLogs from './components/Employee/EmployeeFillLogs';
+import EmployeeTrainings from './components/Employee/EmployeeTrainings';
 
 function App() {
   const dispatch = useDispatch();
@@ -112,6 +113,7 @@ function App() {
                 <Route path="wallet" element={<EmployeeWallet />} />
                 <Route path="schedule" element={<EmployeeSchedule />} />
                 <Route path="fill-logs" element={<EmployeeFillLogs />} />
+                <Route path="trainings" element={<EmployeeTrainings />} />
               </>
             )}
 
