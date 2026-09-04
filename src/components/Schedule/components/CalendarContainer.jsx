@@ -8,6 +8,7 @@ import DefaultShiftDialog from './DefaultShiftDialog';
 import CustomShiftDialog from './CustomShiftDialog';
 import EditShiftDialog from './EditShiftDialog';
 import useEmployeeSchedule from '../../../hooks/useEmployeeSchedule';
+import useShiftLabels from '../../../hooks/useShiftLabels';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   setDefaultShifts,
@@ -52,6 +53,7 @@ const CalendarContainer = ({
     addUpdateEmployeeSchedule,
     fetchEmployeePastSchedule,
   } = useEmployeeSchedule();
+  const { shiftLabels, isLoading: labelsLoading } = useShiftLabels();
 
   const rawDefaultShifts = useSelector(
     (state) => state.schedule.defaultShiftsByEmployee[selectedEmployee?.uid],
@@ -192,10 +194,12 @@ const CalendarContainer = ({
     currentDate.getFullYear(),
   ]);
 
-  const handleSaveDefaultShift = async (newShifts) => {
+  const handleSaveDefaultShift = async (
+    newShifts,
+    weekKey = getWeekStartKey(new Date()),
+  ) => {
     if (!selectedEmployee) return;
 
-    const weekKey = getWeekStartKey(new Date());
     const updatedDefaultShifts = {
       ...currentDefaultShifts,
       [weekKey]: newShifts,
@@ -217,14 +221,23 @@ const CalendarContainer = ({
 
       const currentUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
 
+      // The saved week can sit outside the month on screen — jump the
+      // calendar there so the admin sees what was just saved.
+      const weekStartDate = new Date(`${weekKey}T00:00:00`);
+      const isOtherMonth =
+        weekStartDate.getMonth() !== currentDate.getMonth() ||
+        weekStartDate.getFullYear() !== currentDate.getFullYear();
+      const viewDate = isOtherMonth ? weekStartDate : currentDate;
+
       const refreshedEvents = buildScheduleEvents({
         defaultShifts: updatedDefaultShifts,
         updatedShifts: currentUpdatedShifts,
         employee: selectedEmployee,
-        currentDate: currentDate,
+        currentDate: viewDate,
       });
 
       dispatch(setEvents(refreshedEvents));
+      if (isOtherMonth) setCurrentDate(weekStartDate);
 
       setDefaultShiftOpen(false);
     }
@@ -249,6 +262,7 @@ const CalendarContainer = ({
       duration: updatedDetails.duration,
       name: selectedShift.type === 'custom' ? 'Custom Shift' : 'Modified Shift',
       type: selectedShift.type === 'custom' ? 'custom' : 'modified',
+      labels: updatedDetails.labels || [],
     };
     const newUpdatedShifts = { ...allUpdatedShifts[selectedEmployee.uid] };
     const dayShifts = newUpdatedShifts[dateKey] || [];
@@ -388,7 +402,7 @@ const CalendarContainer = ({
     if (!selectedEmployee?.uid) return;
     if (todayHasLiveShift && customData.date === toDateKey(new Date())) return;
 
-    const { date, startTime, endTime, duration } = customData;
+    const { date, startTime, endTime, duration, labels } = customData;
 
     const newShift = {
       start: startTime,
@@ -396,6 +410,7 @@ const CalendarContainer = ({
       duration: duration,
       name: 'Custom Shift',
       type: 'custom',
+      labels: labels || [],
     };
 
     const currentUpdatedShifts = { ...allUpdatedShifts[selectedEmployee?.uid] };
@@ -500,6 +515,8 @@ const CalendarContainer = ({
             onOpenChange={setDefaultShiftOpen}
             employee={selectedEmployee}
             onSave={handleSaveDefaultShift}
+            shiftLabels={shiftLabels}
+            labelsLoading={labelsLoading}
           />
 
           <CustomShiftDialog
@@ -509,6 +526,8 @@ const CalendarContainer = ({
             onSave={handleSaveCustomShift}
             todayIsLocked={todayHasLiveShift}
             getShiftsForDate={getShiftsForDate}
+            shiftLabels={shiftLabels}
+            labelsLoading={labelsLoading}
           />
 
           <EditShiftDialog
@@ -524,6 +543,8 @@ const CalendarContainer = ({
             onSave={handleSaveEditShift}
             onDelete={handleDeleteShift}
             isLive={selectedShift ? isEventLive(selectedShift) : false}
+            shiftLabels={shiftLabels}
+            labelsLoading={labelsLoading}
           />
         </div>
       ) : (

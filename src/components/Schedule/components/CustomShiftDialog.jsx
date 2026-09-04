@@ -4,6 +4,7 @@ import SelectTime from '../../Dashboard/components/SelectTime';
 import SelectDate from '../../Dashboard/components/SelectDate';
 import moment from 'moment';
 import { addHoursTo12h, getNowRounded, toDateKey } from '../../../utils/dateUtils';
+import ShiftLabelSelect from './ShiftLabelSelect';
 
 const getTodayStr = () => toDateKey(new Date());
 
@@ -14,10 +15,13 @@ const CustomShiftDialog = ({
   onSave,
   todayIsLocked = false,
   getShiftsForDate,
+  shiftLabels = [],
+  labelsLoading = false,
 }) => {
   const [date, setDate] = useState(getTodayStr());
   const [startTime, setStartTime] = useState(getNowRounded());
   const [duration, setDuration] = useState(8);
+  const [labels, setLabels] = useState([]);
   const [overlapError, setOverlapError] = useState('');
 
   const isToday = date === getTodayStr();
@@ -82,12 +86,14 @@ const CustomShiftDialog = ({
       startTime: formattedStart,
       endTime: formattedEnd,
       duration: Number(duration),
+      labels,
     });
 
     onOpenChange(false);
     setDate(getTodayStr());
     setStartTime(getNowRounded());
     setDuration(8);
+    setLabels([]);
   };
 
   const handleClose = () => {
@@ -160,6 +166,19 @@ const CustomShiftDialog = ({
             />
           </div>
 
+          {/* Labels */}
+          <div>
+            <label className="block mb-2 font-medium text-primary-700">
+              Labels
+            </label>
+            <ShiftLabelSelect
+              shiftLabels={shiftLabels}
+              value={labels}
+              onChange={setLabels}
+              loading={labelsLoading}
+            />
+          </div>
+
           {/* Shift Summary */}
           <div className="p-4 rounded-lg bg-primary-50 border border-primary-100">
             <p className="text-sm font-semibold text-primary-700 mb-2">
@@ -182,6 +201,13 @@ const CustomShiftDialog = ({
 
               <p>
                 <span className="font-medium">Duration:</span> {duration} hours
+              </p>
+
+              <p>
+                <span className="font-medium">Labels:</span>{' '}
+                {labels.length > 0
+                  ? labels.map((label) => label.title).join(', ')
+                  : 'None selected'}
               </p>
             </div>
           </div>

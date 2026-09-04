@@ -12,6 +12,8 @@ import {
   rollOvernightEnd,
 } from '../../../utils/dateUtils';
 import { getDefaultShiftForDay } from '../helper/getDefaultShiftForDay';
+import SelectWeek from './SelectWeek';
+import ShiftLabelSelect from './ShiftLabelSelect';
 
 const DAYS = [
   { label: 'Sunday', value: 0 },
@@ -47,7 +49,14 @@ const amPmTo24h = (timeStr) => {
 const getISODate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
+const DefaultShiftDialog = ({
+  open,
+  employee,
+  onOpenChange,
+  onSave,
+  shiftLabels = [],
+  labelsLoading = false,
+}) => {
   const rawShifts = useSelector(
     (state) => state.schedule.defaultShiftsByEmployee[employee?.uid],
   );
@@ -58,7 +67,10 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
 
   const reduxShifts = rawShifts || EMPTY_SHIFTS;
 
-  const weekKey = getWeekStartKey(new Date());
+  const currentWeekKey = getWeekStartKey(new Date());
+  const [weekKey, setWeekKey] = useState(currentWeekKey);
+  const isCurrentWeek = weekKey === currentWeekKey;
+
   const weekStart = new Date(`${weekKey}T00:00:00`);
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 6);
@@ -83,6 +95,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
           enabled: false,
           startTime: isTodayDayValue(d.value) ? getNowRounded() : '09:00',
           duration: 8,
+          labels: [],
         },
       ]),
     );
@@ -103,6 +116,8 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
 
   const getOngoingDays = () => {
     const ongoing = new Set();
+    // Only the current week can hold a shift that is running right now.
+    if (!isCurrentWeek) return ongoing;
     const now = new Date();
 
     const isOngoingShift = (date, startStr, endStr) => {
@@ -140,37 +155,59 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
     return ongoing;
   };
 
-  const convertReduxToConfig = (shifts) => {
+  // A day carried over from an earlier week is pointless once it has passed —
+  // today counts as passed as soon as the carried-over start time is behind us.
+  const isDayValueUnschedulable = (dayIndex, startTime24h) =>
+    isPastDayValue(dayIndex) ||
+    (isTodayDayValue(dayIndex) && startTime24h < getNowRounded());
+
+  const convertReduxToConfig = (shifts, skipUnschedulableDays = false) => {
     const config = buildDefaultConfig();
     Object.entries(shifts).forEach(([dayName, shift]) => {
       const dayIndex = WEEKDAY_MAP[dayName];
       if (dayIndex !== undefined && shift) {
+        const startTime = amPmTo24h(shift.start);
+        if (skipUnschedulableDays && isDayValueUnschedulable(dayIndex, startTime))
+          return;
         config[dayIndex] = {
           enabled: true,
-          startTime: amPmTo24h(shift.start),
+          startTime,
           duration: Number(shift.duration) || 8,
+          labels: Array.isArray(shift.labels) ? shift.labels : [],
         };
       }
     });
     return config;
   };
 
+  // Days the selected week already has saved stay as they are — dropping a past
+  // day here would delete it on the next save. Only carried-over days are pruned.
   const [daysConfig, setDaysConfig] = useState(() =>
-    convertReduxToConfig(formSourceShifts),
+    convertReduxToConfig(formSourceShifts, isPrefilledFromPreviousWeek),
   );
   const [openItems, setOpenItems] = useState([]);
   const [formError, setFormError] = useState('');
   const [touchedDays, setTouchedDays] = useState(() => new Set());
   const errorRef = useRef(null);
 
-  // --- THE FIX: Sync state when dialog opens or data changes ---
+  // Reopening the dialog always starts on the current week.
   useEffect(() => {
     if (open) {
-      setDaysConfig(convertReduxToConfig(formSourceShifts));
+      setWeekKey(getWeekStartKey(new Date()));
+    }
+  }, [open, employee?.uid]);
+
+  // --- THE FIX: Sync state when dialog opens, the week changes or data changes ---
+  useEffect(() => {
+    if (open) {
+      setDaysConfig(
+        convertReduxToConfig(formSourceShifts, isPrefilledFromPreviousWeek),
+      );
       setFormError('');
       setTouchedDays(new Set());
+      setOpenItems([]);
     }
-  }, [open, employee?.uid, JSON.stringify(formSourceShifts)]);
+  }, [open, employee?.uid, weekKey, JSON.stringify(formSourceShifts)]);
 
   useEffect(() => {
     if (formError) {
@@ -220,6 +257,7 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
 
     const staleTodayEntry = enabledDays.find(
       ([dayIndex, config]) =>
+        isCurrentWeek &&
         isTodayDayValue(Number(dayIndex)) &&
         touchedDays.has(Number(dayIndex)) &&
         !ongoingDays.has(Number(dayIndex)) &&
@@ -236,9 +274,10 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
         start: addHoursTo12h(config.startTime),
         end: addHoursTo12h(config.startTime, config.duration),
         duration: Number(config.duration),
+        labels: config.labels || [],
       };
     });
-    onSave(shiftsToSave);
+    onSave(shiftsToSave, weekKey);
   };
 
   if (!open) return null;
@@ -253,10 +292,25 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
             Set Default Shift for {employee?.firstname} {employee?.lastname}
           </h2>
           <p className="text-sm text-muted-dark">
-            Configure the default shift for each day this week (
-            {moment(weekStart).format('MMM D')} –{' '}
-            {moment(weekEnd).format('MMM D, YYYY')}). It only applies to this
-            week — next week starts blank unless set again.
+            Pick a week, then configure the default shift for each of its days.
+            Defaults apply only to the selected week — other weeks stay blank
+            unless set separately.
+          </p>
+        </div>
+
+        {/* Week selection */}
+        <div className="mb-6">
+          <label className="block mb-1.5 text-xs font-bold text-primary-600 uppercase">
+            Week
+          </label>
+          <SelectWeek
+            value={weekKey}
+            onChange={setWeekKey}
+            minWeekKey={currentWeekKey}
+          />
+          <p className="text-xs text-muted-dark mt-1.5">
+            Setting defaults for {moment(weekStart).format('dddd, MMM D')} –{' '}
+            {moment(weekEnd).format('dddd, MMM D, YYYY')}.
           </p>
         </div>
 
@@ -264,8 +318,9 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
           <div className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-primary-50 border border-primary-100">
             <History className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />
             <p className="text-xs text-primary-700">
-              Nothing is saved for this week yet — showing last week's schedule
-              as a starting point. Click Save to apply it to this week.
+              Nothing is saved for this week yet — showing the most recent
+              earlier week's schedule as a starting point, without the days that
+              have already passed. Click Save to apply it to this week.
             </p>
           </div>
         )}
@@ -360,6 +415,12 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                         {addHoursTo12h(config.startTime)} -{' '}
                         {addHoursTo12h(config.startTime, config.duration)} (
                         {config.duration}h)
+                        {config.labels?.length > 0 && (
+                          <span className="text-primary-600">
+                            {' '}
+                            · {config.labels.map((l) => l.title).join(', ')}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -394,6 +455,17 @@ const DefaultShiftDialog = ({ open, employee, onOpenChange, onSave }) => {
                               })
                             }
                             className="w-full border border-border p-2 rounded focus:outline-primary-500"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-xs font-bold text-primary-600 uppercase">
+                            Labels
+                          </label>
+                          <ShiftLabelSelect
+                            shiftLabels={shiftLabels}
+                            value={config.labels || []}
+                            onChange={(labels) => updateConfig(value, { labels })}
+                            loading={labelsLoading}
                           />
                         </div>
                       </>

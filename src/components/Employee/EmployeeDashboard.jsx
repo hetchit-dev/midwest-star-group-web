@@ -22,16 +22,15 @@ import { toDateKey } from "../../utils/dateUtils";
 import EmployeePieChart from "../Employee/EmployeePieChart";
 import { buildScheduleEvents } from "../Schedule/helper/buildScheduleEvents";
 import ShiftBanner from "./Dashboard/ShiftBanner";
-import YesterdaySummary from "./Dashboard/YesterdaySummary";
 
 const db = getFirestore(app);
 
 const SummaryCard = ({ title, icon: Icon, value, variant = "primary" }) => {
   const variants = {
     primary: "bg-primary-50 text-primary-700 border-primary-200",
-    success:  "bg-green-50 text-green-700 border-green-200",
-    warning:  "bg-yellow-50 text-yellow-700 border-yellow-200",
-    muted:    "bg-muted-light text-muted-dark border-border",
+    success: "bg-green-50 text-green-700 border-green-200",
+    warning: "bg-yellow-50 text-yellow-700 border-yellow-200",
+    muted: "bg-muted-light text-muted-dark border-border",
   };
 
   return (
@@ -60,13 +59,10 @@ const EmployeeDashboard = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
-  const [yesterdayLog, setYesterdayLog] = useState(null);
-  const [yesterdayCategoryLogs, setYesterdayCategoryLogs] = useState([]);
   const [isShiftOngoing, setIsShiftOngoing] = useState(false);
   const [currentShift, setCurrentShift] = useState(null);
   const [todayShift, setTodayShift] = useState(null);
   const [nextShift, setNextShift] = useState(null);
-  const [isAccordionOpen, setIsAccordionOpen] = useState(true);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -87,9 +83,27 @@ const EmployeeDashboard = () => {
           getDocs(collection(db, "user-categories")),
         ]);
 
+        const categoriesList = categoriesSnapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
+        const questionCounts = await Promise.all(
+          categoriesList.map((c) =>
+            getDocs(
+              query(
+                collection(db, "user-questions"),
+                where("categoryId", "==", c.id),
+              ),
+            ).then((snap) => snap.size),
+          ),
+        );
+        const fillableCategoryCount = questionCounts.filter(
+          (count) => count > 0,
+        ).length;
+
         setStats((prev) => ({
           ...prev,
-          todaysLogs: categoriesSnapshot.size,
+          todaysLogs: fillableCategoryCount,
         }));
 
         if (!dailySnapshot.empty) {
@@ -97,7 +111,9 @@ const EmployeeDashboard = () => {
           const entries = Object.values(todayLog.logs || {});
           setStats((prev) => ({
             ...prev,
-            completedLogs: entries.filter((l) => l.total > 0 && l.answered >= l.total).length,
+            completedLogs: entries.filter(
+              (l) => l.total > 0 && l.answered >= l.total,
+            ).length,
           }));
         }
 
@@ -110,7 +126,10 @@ const EmployeeDashboard = () => {
         }));
 
         const scheduleSnapshot = await getDocs(
-          query(collection(db, "user-schedule"), where("employeeId", "==", user.uid)),
+          query(
+            collection(db, "user-schedule"),
+            where("employeeId", "==", user.uid),
+          ),
         );
 
         if (!scheduleSnapshot.empty) {
@@ -133,15 +152,25 @@ const EmployeeDashboard = () => {
             ...buildScheduleEvents(buildArgs(today)),
             ...buildScheduleEvents(buildArgs(nextMonth)),
           ]
-            .map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))
+            .map((e) => ({
+              ...e,
+              start: new Date(e.start),
+              end: new Date(e.end),
+            }))
             .sort((a, b) => a.start - b.start);
 
           const upcoming = allEvents.filter((e) => e.start > today);
           setStats((prev) => ({ ...prev, upcomingShifts: upcoming.length }));
           setNextShift(upcoming[0] ?? null);
 
-          const todayStr     = toDateKey(today);
-          const yesterdayStr = toDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+          const todayStr = toDateKey(today);
+          const yesterdayStr = toDateKey(
+            new Date(
+              today.getFullYear(),
+              today.getMonth(),
+              today.getDate() - 1,
+            ),
+          );
 
           const todaysEvents = allEvents.filter(
             (e) => toDateKey(e.start) === todayStr,
@@ -164,7 +193,9 @@ const EmployeeDashboard = () => {
 
           setTodayShift(assignedToday);
           setCurrentShift(
-            assignedToday && assignedToday.start <= today && assignedToday.end > today
+            assignedToday &&
+              assignedToday.start <= today &&
+              assignedToday.end > today
               ? assignedToday
               : null,
           );
@@ -188,40 +219,6 @@ const EmployeeDashboard = () => {
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (!user?.uid) return;
-
-    const fetchYesterdayLog = async () => {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-
-      const snapshot = await getDocs(
-        query(
-          collection(db, "user-daily-logs"),
-          where("userId", "==", user.uid),
-          where("date", "==", toDateKey(yesterday)),
-        ),
-      );
-
-      if (snapshot.empty) return;
-
-      const log = { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
-      setYesterdayLog(log);
-
-      if (log.logs) {
-        setYesterdayCategoryLogs(
-          Object.values(log.logs).map((entry) => ({
-            ...entry,
-            timestamp: log.timestamp,
-            isPaid: !!log.paymentAmount && log.paymentRecorded,
-          })),
-        );
-      }
-    };
-
-    fetchYesterdayLog();
-  }, [user?.uid]);
-
   const completionRate =
     stats.todaysLogs === 0
       ? 0
@@ -231,12 +228,19 @@ const EmployeeDashboard = () => {
     date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
   const formatDate = (date) =>
-    date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    date.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <PageHeader title="Dashboard" subtitle={`Welcome, ${user?.firstName}!`} />
+        <PageHeader
+          title="Dashboard"
+          subtitle={`Welcome, ${user?.firstName}!`}
+        />
         <div className="flex items-center justify-center gap-2 py-20 text-muted-dark">
           <Loader2 className="w-5 h-5 animate-spin" />
           Loading dashboard…
@@ -248,11 +252,18 @@ const EmployeeDashboard = () => {
   if (fetchError) {
     return (
       <div className="min-h-screen bg-background">
-        <PageHeader title="Dashboard" subtitle={`Welcome, ${user?.firstName}!`} />
+        <PageHeader
+          title="Dashboard"
+          subtitle={`Welcome, ${user?.firstName}!`}
+        />
         <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
           <AlertCircle className="w-10 h-10 text-red-400 opacity-70" />
-          <p className="font-semibold text-muted-dark">Failed to load dashboard</p>
-          <p className="text-sm text-muted-dark/60">Please check your connection and refresh the page.</p>
+          <p className="font-semibold text-muted-dark">
+            Failed to load dashboard
+          </p>
+          <p className="text-sm text-muted-dark/60">
+            Please check your connection and refresh the page.
+          </p>
         </div>
       </div>
     );
@@ -268,10 +279,30 @@ const EmployeeDashboard = () => {
       <ShiftBanner todayShift={todayShift} nextShift={nextShift} now={now} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <SummaryCard title="Today's Categories" icon={Clock}         value={stats.todaysLogs}                    variant="primary" />
-        <SummaryCard title="Completed Today"    icon={CheckCircle2}  value={stats.completedLogs}                 variant="success" />
-        <SummaryCard title="Wallet Balance"     icon={DollarSign}    value={`$${stats.balance.toFixed(2)}`}      variant="primary" />
-        <SummaryCard title="Upcoming Shifts"    icon={TrendingUp}    value={stats.upcomingShifts}                variant="warning" />
+        <SummaryCard
+          title="Today's Categories"
+          icon={Clock}
+          value={stats.todaysLogs}
+          variant="primary"
+        />
+        <SummaryCard
+          title="Completed Today"
+          icon={CheckCircle2}
+          value={stats.completedLogs}
+          variant="success"
+        />
+        <SummaryCard
+          title="Wallet Balance"
+          icon={DollarSign}
+          value={`$${stats.balance.toFixed(2)}`}
+          variant="primary"
+        />
+        <SummaryCard
+          title="Upcoming Shifts"
+          icon={TrendingUp}
+          value={stats.upcomingShifts}
+          variant="warning"
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
@@ -282,7 +313,9 @@ const EmployeeDashboard = () => {
             <Card className="border border-border h-full">
               <CardContent className="flex flex-col items-center justify-center py-16 gap-3 text-center">
                 <AlertCircle className="w-12 h-12 text-muted-dark opacity-30" />
-                <p className="font-semibold text-muted-dark">No on-going shift right now</p>
+                <p className="font-semibold text-muted-dark">
+                  No on-going shift right now
+                </p>
                 <p className="text-sm text-muted-dark/60">
                   {nextShift
                     ? `Your next shift starts ${formatDate(nextShift.start)} at ${formatTime(nextShift.start)}.`
@@ -333,7 +366,9 @@ const EmployeeDashboard = () => {
                   <p className="font-semibold text-primary-700">
                     {nextShift.shift?.name || nextShift.title || "Shift"}
                   </p>
-                  <p className="text-sm text-muted-dark mt-1">{formatDate(nextShift.start)}</p>
+                  <p className="text-sm text-muted-dark mt-1">
+                    {formatDate(nextShift.start)}
+                  </p>
                   <p className="text-sm text-muted-dark">
                     {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
                   </p>
@@ -341,20 +376,15 @@ const EmployeeDashboard = () => {
               ) : (
                 <>
                   <p className="text-3xl font-bold">{stats.upcomingShifts}</p>
-                  <p className="text-xs text-muted-dark mt-1">Upcoming shifts</p>
+                  <p className="text-xs text-muted-dark mt-1">
+                    Upcoming shifts
+                  </p>
                 </>
               )}
             </CardContent>
           </Card>
         </div>
       </div>
-
-      <YesterdaySummary
-        yesterdayLog={yesterdayLog}
-        yesterdayCategoryLogs={yesterdayCategoryLogs}
-        isOpen={isAccordionOpen}
-        onToggle={() => setIsAccordionOpen((o) => !o)}
-      />
     </div>
   );
 };

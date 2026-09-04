@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 
 const EmployeeSideBar = ({
   filteredEmployees,
@@ -11,7 +11,10 @@ const EmployeeSideBar = ({
   if (isLoading) {
     return (
       <div className="w-full lg:w-72 bg-surface border border-border rounded-lg p-6 shadow-sm">
-        <p className="text-sm text-muted-dark">Loading employees...</p>
+        <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-dark">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Loading employees...
+        </div>
       </div>
     );
   }

@@ -64,14 +64,14 @@ const CategoryHub = ({
         </h3>
 
         <div className="space-y-3 mb-8">
-          {categories.map((c, idx) => {
+          {fillable.map((c, idx) => {
             const qs = questionsByCategory[c.id] || [];
             const done = completedIds.has(c.id);
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => onSelectCategory(idx)}
+                onClick={() => onSelectCategory(c.id)}
                 className={`w-full flex items-center gap-4 rounded-xl px-4 py-3.5 shadow-sm border text-left transition-all ${
                   done
                     ? "bg-green-50 border-green-300 hover:bg-green-100"

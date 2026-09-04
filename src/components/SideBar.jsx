@@ -11,9 +11,11 @@ import {
   LogOut,
   ClipboardList,
   GraduationCap,
+  Tags,
   Users,
   Download,
   Share,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -43,13 +45,15 @@ const SideBar = () => {
     { path: "/scheduler", label: "Scheduler", icon: Clock },
     { path: "/logs", label: "Logs", icon: ClipboardList },
     { path: "/trainings", label: "Trainings", icon: GraduationCap },
+    { path: "/shift-labels", label: "Shift Labels", icon: Tags },
   ];
 
   const employeeNavItems = [
     { path: "/", label: "Dashboard", icon: LayoutDashboard },
     { path: "/logs", label: "Logs", icon: ClipboardList },
-    { path: "/wallet", label: "Wallet", icon: Download },
+    { path: "/wallet", label: "Wallet", icon: Wallet },
     { path: "/schedule", label: "Schedule", icon: Calendar },
+    { path: "/trainings", label: "Trainings", icon: GraduationCap },
   ];
 
   const navItems = user?.role === "user" ? employeeNavItems : adminNavItems;

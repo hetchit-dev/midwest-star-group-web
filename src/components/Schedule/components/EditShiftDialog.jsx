@@ -4,6 +4,7 @@ import moment from 'moment';
 import React, { useEffect, useState } from 'react';
 import SelectTime from '../../Dashboard/components/SelectTime';
 import { addHoursTo12h } from '../../../utils/dateUtils';
+import ShiftLabelSelect from './ShiftLabelSelect';
 
 const EditShiftDialog = ({
   open,
@@ -13,12 +14,16 @@ const EditShiftDialog = ({
   onSave,
   onDelete,
   isLive = false,
+  shiftLabels = [],
+  labelsLoading = false,
 }) => {
   const [startTime, setStartTime] = useState('');
   const [duration, setDuration] = useState('');
+  const [labels, setLabels] = useState([]);
 
   useEffect(() => {
     if (open && shift) {
+      setLabels(Array.isArray(shift.shift?.labels) ? shift.shift.labels : []);
       const startMoment = moment(shift.start);
       const endMoment = moment(shift.end);
 
@@ -52,6 +57,7 @@ const EditShiftDialog = ({
       formattedStart,
       formattedEnd,
       duration: Math.abs(Number(duration)),
+      labels,
     });
   };
 
@@ -121,6 +127,20 @@ const EditShiftDialog = ({
             />
           </div>
 
+          {/* Labels */}
+          <div>
+            <label className="block mb-2 text-sm text-primary-700">
+              Labels
+            </label>
+
+            <ShiftLabelSelect
+              shiftLabels={shiftLabels}
+              value={labels}
+              onChange={setLabels}
+              loading={labelsLoading}
+            />
+          </div>
+
           {/* Updated Shift */}
           <div className="p-4 rounded-md bg-primary-50">
             <p className="text-sm font-medium text-primary-700 mb-2">
@@ -135,6 +155,13 @@ const EditShiftDialog = ({
 
               <p>
                 <span className="font-medium">Duration:</span> {duration} hours
+              </p>
+
+              <p>
+                <span className="font-medium">Labels:</span>{' '}
+                {labels.length > 0
+                  ? labels.map((label) => label.title).join(', ')
+                  : 'None selected'}
               </p>
 
               {shift.type === 'default' && !shift.isModified && (
