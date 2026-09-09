@@ -65,6 +65,10 @@ const useFirebase = () => {
       ref: collection(db, 'shift-labels'),
       name: 'shift-labels',
     },
+    tasks: {
+      ref: collection(db, 'tasks'),
+      name: 'tasks',
+    },
     notifications: {
       ref: collection(db, 'notifications'),
       name: 'notifications',

@@ -194,15 +194,18 @@ const CalendarContainer = ({
     currentDate.getFullYear(),
   ]);
 
+  // `shiftsByWeek` maps every week key the dialog configured to its shifts, so
+  // one save can cover a range of weeks. `focusWeekKey` is the first of them and
+  // only decides which week the calendar jumps to afterwards.
   const handleSaveDefaultShift = async (
-    newShifts,
-    weekKey = getWeekStartKey(new Date()),
+    shiftsByWeek,
+    focusWeekKey = getWeekStartKey(new Date()),
   ) => {
     if (!selectedEmployee) return;
 
     const updatedDefaultShifts = {
       ...currentDefaultShifts,
-      [weekKey]: newShifts,
+      ...shiftsByWeek,
     };
 
     // 1. Update the Database
@@ -219,11 +222,59 @@ const CalendarContainer = ({
         }),
       );
 
-      const currentUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
+      // A per-date override would keep winning over the default just written,
+      // which is exactly what left the dialog and the calendar disagreeing. So
+      // for every day this save wrote, drop that date's `modified` override and
+      // any cancellation, while keeping `custom` extra shifts on the date.
+      const previousUpdatedShifts = allUpdatedShifts[selectedEmployee.uid] || {};
+      const currentUpdatedShifts = { ...previousUpdatedShifts };
+      let updatedShiftsChanged = false;
+
+      Object.entries(shiftsByWeek).forEach(([writtenWeekKey, dayMap]) => {
+        Object.keys(dayMap).forEach((dayName) => {
+          const dayIndex = DAY_NAMES.indexOf(dayName);
+          if (dayIndex < 0) return;
+
+          const date = new Date(`${writtenWeekKey}T00:00:00`);
+          date.setDate(date.getDate() + dayIndex);
+          const dateKey = toDateKey(date);
+
+          const existing = currentUpdatedShifts[dateKey];
+          if (!Array.isArray(existing)) return;
+
+          // An empty array reads as "cancelled" — writing a default for the
+          // day is meant to bring it back, so the marker goes.
+          if (existing.length === 0) {
+            delete currentUpdatedShifts[dateKey];
+            updatedShiftsChanged = true;
+            return;
+          }
+
+          const customOnly = existing.filter((shift) => shift.type === 'custom');
+          if (customOnly.length === existing.length) return;
+
+          if (customOnly.length > 0) currentUpdatedShifts[dateKey] = customOnly;
+          else delete currentUpdatedShifts[dateKey];
+          updatedShiftsChanged = true;
+        });
+      });
+
+      if (updatedShiftsChanged) {
+        await addUpdateEmployeeSchedule(
+          selectedEmployee.uid,
+          currentUpdatedShifts,
+        );
+        dispatch(
+          setUpdatedShifts({
+            employeeId: selectedEmployee.uid,
+            shifts: currentUpdatedShifts,
+          }),
+        );
+      }
 
       // The saved week can sit outside the month on screen — jump the
       // calendar there so the admin sees what was just saved.
-      const weekStartDate = new Date(`${weekKey}T00:00:00`);
+      const weekStartDate = new Date(`${focusWeekKey}T00:00:00`);
       const isOtherMonth =
         weekStartDate.getMonth() !== currentDate.getMonth() ||
         weekStartDate.getFullYear() !== currentDate.getFullYear();

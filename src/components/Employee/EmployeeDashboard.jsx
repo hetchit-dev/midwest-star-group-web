@@ -22,6 +22,7 @@ import { toDateKey } from "../../utils/dateUtils";
 import EmployeePieChart from "../Employee/EmployeePieChart";
 import { buildScheduleEvents } from "../Schedule/helper/buildScheduleEvents";
 import ShiftBanner from "./Dashboard/ShiftBanner";
+import TaskList from "./Dashboard/TaskList";
 
 const db = getFirestore(app);
 
@@ -326,64 +327,64 @@ const EmployeeDashboard = () => {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <CheckCircle2 className="w-4 h-4 text-green-600" />
-                Today's Completion Rate
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-end justify-between mb-2">
-                <span className="text-3xl font-bold">{completionRate}%</span>
-                <span className="text-sm text-muted-dark">
-                  {stats.completedLogs}/{stats.todaysLogs} categories
-                </span>
-              </div>
-              <div className="w-full bg-white border border-border rounded-full h-2.5">
-                <div
-                  className="bg-green-500 h-2.5 rounded-full transition-all duration-500"
-                  style={{ width: `${completionRate}%` }}
-                />
-              </div>
-            </CardContent>
-          </Card>
+        <TaskList />
+      </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Clock className="w-4 h-4 text-yellow-600" />
-                Schedule
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {nextShift ? (
-                <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-dark mb-1">
-                    Next Shift
-                  </p>
-                  <p className="font-semibold text-primary-700">
-                    {nextShift.shift?.name || nextShift.title || "Shift"}
-                  </p>
-                  <p className="text-sm text-muted-dark mt-1">
-                    {formatDate(nextShift.start)}
-                  </p>
-                  <p className="text-sm text-muted-dark">
-                    {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-3xl font-bold">{stats.upcomingShifts}</p>
-                  <p className="text-xs text-muted-dark mt-1">
-                    Upcoming shifts
-                  </p>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-green-600" />
+              Today's Completion Rate
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="flex items-end justify-between mb-2">
+              <span className="text-3xl font-bold">{completionRate}%</span>
+              <span className="text-sm text-muted-dark">
+                {stats.completedLogs}/{stats.todaysLogs} categories
+              </span>
+            </div>
+            <div className="w-full bg-white border border-border rounded-full h-2.5">
+              <div
+                className="bg-green-500 h-2.5 rounded-full transition-all duration-500"
+                style={{ width: `${completionRate}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Clock className="w-4 h-4 text-yellow-600" />
+              Schedule
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {nextShift ? (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-dark mb-1">
+                  Next Shift
+                </p>
+                <p className="font-semibold text-primary-700">
+                  {nextShift.shift?.name || nextShift.title || 'Shift'}
+                </p>
+                <p className="text-sm text-muted-dark mt-1">
+                  {formatDate(nextShift.start)}
+                </p>
+                <p className="text-sm text-muted-dark">
+                  {formatTime(nextShift.start)} – {formatTime(nextShift.end)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-3xl font-bold">{stats.upcomingShifts}</p>
+                <p className="text-xs text-muted-dark mt-1">Upcoming shifts</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

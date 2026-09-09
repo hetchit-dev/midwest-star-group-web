@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import moment from 'moment';
 import SelectTime from '../../Dashboard/components/SelectTime';
-import { AlertCircle, History } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import {
   addHoursTo12h,
   applyTimeStringToDate,
@@ -24,16 +24,6 @@ const DAYS = [
   { label: 'Friday', value: 5 },
   { label: 'Saturday', value: 6 },
 ];
-
-const WEEKDAY_MAP = {
-  Sunday: 0,
-  Monday: 1,
-  Tuesday: 2,
-  Wednesday: 3,
-  Thursday: 4,
-  Friday: 5,
-  Saturday: 6,
-};
 
 const EMPTY_SHIFTS = {};
 
@@ -78,41 +68,32 @@ const DefaultShiftDialog = ({
   const todayMidnight = new Date();
   todayMidnight.setHours(0, 0, 0, 0);
 
-  const getDateForDayValue = (value) => {
-    const d = new Date(weekStart);
+  const getDateForDayValue = (value, key = weekKey) => {
+    const d = new Date(`${key}T00:00:00`);
     d.setDate(d.getDate() + value);
     return d;
   };
-  const isPastDayValue = (value) => getDateForDayValue(value) < todayMidnight;
-  const isTodayDayValue = (value) =>
-    getDateForDayValue(value).getTime() === todayMidnight.getTime();
+  const isPastDayValue = (value, key = weekKey) =>
+    getDateForDayValue(value, key) < todayMidnight;
+  const isTodayDayValue = (value, key = weekKey) =>
+    getDateForDayValue(value, key).getTime() === todayMidnight.getTime();
 
-  const buildDefaultConfig = () =>
+  const buildDefaultConfig = (key = weekKey) =>
     Object.fromEntries(
       DAYS.map((d) => [
         d.value,
         {
           enabled: false,
-          startTime: isTodayDayValue(d.value) ? getNowRounded() : '09:00',
+          startTime: isTodayDayValue(d.value, key) ? getNowRounded() : '09:00',
           duration: 8,
           labels: [],
         },
       ]),
     );
 
-  const savedThisWeekShifts = reduxShifts[weekKey] || EMPTY_SHIFTS;
-
-  const priorWeekKey = Object.keys(reduxShifts)
-    .filter((key) => key < weekKey)
-    .sort()
-    .pop();
-
-  const isPrefilledFromPreviousWeek =
-    Object.keys(savedThisWeekShifts).length === 0 && !!priorWeekKey;
-
-  const formSourceShifts = isPrefilledFromPreviousWeek
-    ? reduxShifts[priorWeekKey]
-    : savedThisWeekShifts;
+  // Only what is actually saved for the selected week prefills the form —
+  // an earlier week's schedule is never carried over.
+  const savedShiftsForWeek = (key) => reduxShifts[key] || EMPTY_SHIFTS;
 
   const getOngoingDays = () => {
     const ongoing = new Set();
@@ -155,42 +136,78 @@ const DefaultShiftDialog = ({
     return ongoing;
   };
 
-  // A day carried over from an earlier week is pointless once it has passed —
-  // today counts as passed as soon as the carried-over start time is behind us.
-  const isDayValueUnschedulable = (dayIndex, startTime24h) =>
-    isPastDayValue(dayIndex) ||
-    (isTodayDayValue(dayIndex) && startTime24h < getNowRounded());
+  // Labels are stored on the shift as [{ id, title }]. Older writes may hold a
+  // bare id or title string, so those are resolved against the label catalog —
+  // otherwise a saved label would silently fail to show as selected.
+  const normalizeLabels = (labels) => {
+    if (!Array.isArray(labels)) return [];
+    return labels
+      .map((label) => {
+        if (label && typeof label === 'object' && label.id)
+          return { id: label.id, title: label.title };
+        const match = shiftLabels.find(
+          (l) => l.id === label || l.title === label,
+        );
+        return match ? { id: match.id, title: match.title } : null;
+      })
+      .filter(Boolean);
+  };
 
-  const convertReduxToConfig = (shifts, skipUnschedulableDays = false) => {
-    const config = buildDefaultConfig();
-    Object.entries(shifts).forEach(([dayName, shift]) => {
-      const dayIndex = WEEKDAY_MAP[dayName];
-      if (dayIndex !== undefined && shift) {
-        const startTime = amPmTo24h(shift.start);
-        if (skipUnschedulableDays && isDayValueUnschedulable(dayIndex, startTime))
-          return;
-        config[dayIndex] = {
-          enabled: true,
-          startTime,
-          duration: Number(shift.duration) || 8,
-          labels: Array.isArray(shift.labels) ? shift.labels : [],
-        };
-      }
+  /**
+   * Builds the form state for one week from what is actually on the calendar.
+   *
+   * A week's default entry and a per-date override in `updatedShifts` both
+   * target the very same date — `defaultShifts` is keyed by week start, so its
+   * Tuesday entry only ever applies to that one Tuesday. When a day has been
+   * edited from the calendar, that edit is what the admin sees, so it is what
+   * the dialog shows; otherwise the week default is used.
+   */
+  const buildWeekConfig = (key = weekKey) => {
+    const config = buildDefaultConfig(key);
+    const saved = savedShiftsForWeek(key);
+
+    DAYS.forEach(({ label, value }) => {
+      const override = updatedShifts[getISODate(getDateForDayValue(value, key))];
+
+      // An empty array is a cancellation — that day has no shift at all.
+      if (Array.isArray(override) && override.length === 0) return;
+
+      // `custom` entries are extra shifts appended to the day, not a
+      // replacement for its default, so they are not what this row edits.
+      const modified = Array.isArray(override)
+        ? override.find((shift) => shift.type !== 'custom')
+        : null;
+
+      const shift = modified || saved[label];
+      if (!shift) return;
+
+      config[value] = {
+        enabled: true,
+        startTime: amPmTo24h(shift.start),
+        duration: Number(shift.duration) || 8,
+        labels: normalizeLabels(shift.labels),
+      };
     });
+
     return config;
   };
 
-  // Days the selected week already has saved stay as they are — dropping a past
-  // day here would delete it on the next save. Only carried-over days are pruned.
-  const [daysConfig, setDaysConfig] = useState(() =>
-    convertReduxToConfig(formSourceShifts, isPrefilledFromPreviousWeek),
-  );
+  // Every week the admin has edited in this session, keyed by week start.
+  // Switching weeks keeps the edits, so several weeks can each get their own
+  // schedule and all be saved together.
+  const [configsByWeek, setConfigsByWeek] = useState({});
+  const [editedWeeks, setEditedWeeks] = useState(() => new Set());
   const [openItems, setOpenItems] = useState([]);
   const [formError, setFormError] = useState('');
+  // Entries are `${weekKey}|${dayValue}` so a day is tracked per week.
   const [touchedDays, setTouchedDays] = useState(() => new Set());
   const errorRef = useRef(null);
 
-  // Reopening the dialog always starts on the current week.
+  const configForWeek = (key) => configsByWeek[key] || buildWeekConfig(key);
+
+  const daysConfig = configForWeek(weekKey);
+
+  // Reopening the dialog always starts on the current week with a clean slate.
   useEffect(() => {
     if (open) {
       setWeekKey(getWeekStartKey(new Date()));
@@ -200,14 +217,19 @@ const DefaultShiftDialog = ({
   // --- THE FIX: Sync state when dialog opens, the week changes or data changes ---
   useEffect(() => {
     if (open) {
-      setDaysConfig(
-        convertReduxToConfig(formSourceShifts, isPrefilledFromPreviousWeek),
-      );
+      setConfigsByWeek({});
+      setEditedWeeks(new Set());
       setFormError('');
       setTouchedDays(new Set());
       setOpenItems([]);
     }
-  }, [open, employee?.uid, weekKey, JSON.stringify(formSourceShifts)]);
+  }, [open, employee?.uid]);
+
+  // Collapse the accordion when moving to another week.
+  useEffect(() => {
+    setOpenItems([]);
+    setFormError('');
+  }, [weekKey]);
 
   useEffect(() => {
     if (formError) {
@@ -225,11 +247,15 @@ const DefaultShiftDialog = ({
 
   const updateConfig = (day, updates) => {
     setFormError('');
-    setTouchedDays((prev) => new Set(prev).add(day));
-    setDaysConfig((prev) => ({
-      ...prev,
-      [day]: { ...prev[day], ...updates },
-    }));
+    setTouchedDays((prev) => new Set(prev).add(`${weekKey}|${day}`));
+    setEditedWeeks((prev) => new Set(prev).add(weekKey));
+    setConfigsByWeek((prev) => {
+      const base = prev[weekKey] || daysConfig;
+      return {
+        ...prev,
+        [weekKey]: { ...base, [day]: { ...base[day], ...updates } },
+      };
+    });
   };
 
   const handleClose = () => {
@@ -245,39 +271,66 @@ const DefaultShiftDialog = ({
 
   const handleSave = () => {
     setFormError('');
-    const shiftsToSave = {};
-    const enabledDays = Object.entries(daysConfig).filter(
-      ([, conf]) => conf.enabled,
-    );
 
-    if (enabledDays.length === 0) {
+    const weeksToSave = Array.from(editedWeeks).sort();
+    if (weeksToSave.length === 0) {
+      setFormError('Nothing to save yet — configure at least one week.');
+      return;
+    }
+
+    // A start time already behind us is only a problem for today itself.
+    for (const key of weeksToSave) {
+      const config = configForWeek(key);
+      const stale = Object.entries(config).find(
+        ([dayIndex, dayConfig]) =>
+          dayConfig.enabled &&
+          key === currentWeekKey &&
+          isTodayDayValue(Number(dayIndex), key) &&
+          touchedDays.has(`${key}|${Number(dayIndex)}`) &&
+          !ongoingDays.has(Number(dayIndex)) &&
+          dayConfig.startTime < getNowRounded(),
+      );
+      if (stale) {
+        setWeekKey(key);
+        setFormError('Start time for today cannot be in the past.');
+        return;
+      }
+    }
+
+    const shiftsByWeek = {};
+    let totalEnabled = 0;
+
+    weeksToSave.forEach((key) => {
+      const config = configForWeek(key);
+      const saved = savedShiftsForWeek(key);
+      const weekShifts = {};
+
+      Object.entries(config).forEach(([dayIndex, dayConfig]) => {
+        if (!dayConfig.enabled) return;
+        const day = Number(dayIndex);
+        const dayLabel = DAYS[day].label;
+        // Never write a brand-new shift into a day that has already gone by,
+        // but keep one that was already saved there.
+        if (isPastDayValue(day, key) && !saved[dayLabel]) return;
+
+        weekShifts[dayLabel] = {
+          start: addHoursTo12h(dayConfig.startTime),
+          end: addHoursTo12h(dayConfig.startTime, dayConfig.duration),
+          duration: Number(dayConfig.duration),
+          labels: dayConfig.labels || [],
+        };
+        totalEnabled += 1;
+      });
+
+      shiftsByWeek[key] = weekShifts;
+    });
+
+    if (totalEnabled === 0) {
       setFormError('Please select at least one day.');
       return;
     }
 
-    const staleTodayEntry = enabledDays.find(
-      ([dayIndex, config]) =>
-        isCurrentWeek &&
-        isTodayDayValue(Number(dayIndex)) &&
-        touchedDays.has(Number(dayIndex)) &&
-        !ongoingDays.has(Number(dayIndex)) &&
-        config.startTime < getNowRounded(),
-    );
-    if (staleTodayEntry) {
-      setFormError('Start time for today cannot be in the past.');
-      return;
-    }
-
-    enabledDays.forEach(([dayIndex, config]) => {
-      const dayLabel = DAYS[dayIndex].label;
-      shiftsToSave[dayLabel] = {
-        start: addHoursTo12h(config.startTime),
-        end: addHoursTo12h(config.startTime, config.duration),
-        duration: Number(config.duration),
-        labels: config.labels || [],
-      };
-    });
-    onSave(shiftsToSave, weekKey);
+    onSave(shiftsByWeek, weeksToSave[0]);
   };
 
   if (!open) return null;
@@ -293,13 +346,13 @@ const DefaultShiftDialog = ({
           </h2>
           <p className="text-sm text-muted-dark">
             Pick a week, then configure the default shift for each of its days.
-            Defaults apply only to the selected week — other weeks stay blank
-            unless set separately.
+            Your changes are kept as you move between weeks, so you can give
+            several weeks their own schedule and save them all at once.
           </p>
         </div>
 
         {/* Week selection */}
-        <div className="mb-6">
+        <div className="mb-4">
           <label className="block mb-1.5 text-xs font-bold text-primary-600 uppercase">
             Week
           </label>
@@ -314,14 +367,43 @@ const DefaultShiftDialog = ({
           </p>
         </div>
 
-        {isPrefilledFromPreviousWeek && (
-          <div className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-primary-50 border border-primary-100">
-            <History className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-primary-700">
-              Nothing is saved for this week yet — showing the most recent
-              earlier week's schedule as a starting point, without the days that
-              have already passed. Click Save to apply it to this week.
+        {/* Weeks configured in this session — each keeps its own schedule and
+            they are all written on save. */}
+        {editedWeeks.size > 0 && (
+          <div className="mb-6 p-3 rounded-lg bg-primary-50 border border-primary-100">
+            <p className="text-xs font-semibold text-primary-700 mb-2">
+              {editedWeeks.size === 1
+                ? '1 week ready to save'
+                : `${editedWeeks.size} weeks ready to save`}
+              {' — switch weeks to set a different schedule for each.'}
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from(editedWeeks)
+                .sort()
+                .map((key) => {
+                  const start = new Date(`${key}T00:00:00`);
+                  const isActive = key === weekKey;
+                  const count = Object.values(configForWeek(key)).filter(
+                    (c) => c.enabled,
+                  ).length;
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setWeekKey(key)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                        isActive
+                          ? 'bg-primary-600 border-primary-600 text-white'
+                          : 'bg-surface border-primary-200 text-primary-700 hover:bg-primary-100'
+                      }`}
+                    >
+                      {moment(start).format('MMM D')} · {count}{' '}
+                      {count === 1 ? 'day' : 'days'}
+                    </button>
+                  );
+                })}
+            </div>
           </div>
         )}
 
@@ -492,7 +574,9 @@ const DefaultShiftDialog = ({
             onClick={handleSave}
             className="px-5 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition shadow-sm"
           >
-            Save Default Shift
+            {editedWeeks.size > 1
+              ? `Save ${editedWeeks.size} Weeks`
+              : 'Save Default Shift'}
           </button>
         </div>
       </div>
