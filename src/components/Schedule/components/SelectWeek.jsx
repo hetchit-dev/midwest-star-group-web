@@ -38,8 +38,9 @@ const keepFocus = (e) => e.preventDefault();
 /**
  * Picks a whole Sunday–Saturday week. `value` / `onChange` speak the same
  * `YYYY-MM-DD` week-start key used for `defaultShifts` in Firestore.
+ * `minWeekKey` / `maxWeekKey` bound the selectable range at either end.
  */
-const SelectWeek = ({ value, onChange, minWeekKey }) => {
+const SelectWeek = ({ value, onChange, minWeekKey, maxWeekKey }) => {
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState(() =>
     value ? parseDateStr(value) : new Date(),
@@ -131,7 +132,9 @@ const SelectWeek = ({ value, onChange, minWeekKey }) => {
             {weekRows.map((row, rowIndex) => {
               const weekKey = getWeekStartKey(row[0].date);
               const isSelected = weekKey === value;
-              const isDisabled = minWeekKey && weekKey < minWeekKey;
+              const isDisabled =
+                (minWeekKey && weekKey < minWeekKey) ||
+                (maxWeekKey && weekKey > maxWeekKey);
 
               return (
                 <div

@@ -1,11 +1,11 @@
-import { Loader2 } from 'lucide-react';
-import SummaryCard from './components/SummaryCard';
-import { Users, ClipboardCheck, Clock, CircleAlert } from 'lucide-react';
-import ProgressSection from './components/ProgressSection';
-import StatusPieChart from './components/StatusPieChart';
-import EmployeeSection from './components/EmployeeSection';
-import useDashboardStats from '../../hooks/useDashboardStats';
-import PageHeader from '../../ui/PageHeader';
+import { Loader2 } from "lucide-react";
+import SummaryCard from "./components/SummaryCard";
+import { Users, ClipboardCheck, Clock, CircleAlert } from "lucide-react";
+import StatusPieChart from "./components/StatusPieChart";
+import EmployeeStatusCard from "./components/EmployeeStatusCard";
+import useDashboardStats from "../../hooks/useDashboardStats";
+import PageHeader from "../../ui/PageHeader";
+import CompletedTasksSection from "./components/CompletedTasksSection";
 
 const Dashboard = () => {
   const { stats, isLoading } = useDashboardStats();
@@ -15,7 +15,7 @@ const Dashboard = () => {
       {/* Header */}
       <PageHeader
         title="Dashboard"
-        subtitle={`Today's Pre-Vehicle Trip Inspection Progress · ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`}
+        subtitle={`Today's Pre-Vehicle Trip Inspection Progress · ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" })}`}
       />
 
       {isLoading ? (
@@ -27,7 +27,11 @@ const Dashboard = () => {
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-            <SummaryCard title="Total Employees" icon={Users} value={stats.total} />
+            <SummaryCard
+              title="Total Employees"
+              icon={Users}
+              value={stats.total}
+            />
             <SummaryCard
               title="Completed"
               icon={ClipboardCheck}
@@ -53,28 +57,12 @@ const Dashboard = () => {
 
           {/* Analytics */}
           <div className="grid lg:grid-cols-2 gap-10 mb-16">
-            <ProgressSection stats={stats} />
+            <EmployeeStatusCard stats={stats} />
             <StatusPieChart stats={stats} />
           </div>
 
-          {/* Employees */}
-          <div className="grid lg:grid-cols-3 gap-10">
-            <EmployeeSection
-              title="Completed"
-              employees={stats.completed}
-              variant="success"
-            />
-            <EmployeeSection
-              title="In Progress"
-              employees={stats.started}
-              variant="primary"
-            />
-            <EmployeeSection
-              title="Not Started"
-              employees={stats.notStarted}
-              variant="muted"
-            />
-          </div>
+          {/* Completed tasks */}
+          <CompletedTasksSection />
         </>
       )}
     </div>
