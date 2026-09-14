@@ -36,8 +36,8 @@ export default function StatusPieChart({ stats }) {
   const chartData = allData.filter((d) => d.value > 0);
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-8 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-surface border border-border rounded-lg p-8 shadow-sm h-full flex flex-col">
+      <div className="flex items-center justify-between mb-6 shrink-0">
         <h3 className="text-lg font-semibold text-primary-700">
           Status Distribution
         </h3>
@@ -50,7 +50,7 @@ export default function StatusPieChart({ stats }) {
       </div>
 
       {total === 0 ? (
-        <div className="flex items-center justify-center h-75 text-muted-dark text-sm">
+        <div className="flex flex-1 items-center justify-center min-h-[220px] text-muted-dark text-sm">
           No inspection data for today
         </div>
       ) : (
@@ -58,29 +58,31 @@ export default function StatusPieChart({ stats }) {
           {/* No on-chart radiating labels — on narrow/mobile widths they
               overflow the SVG and get clipped. A legend below reads reliably
               at any width instead. */}
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={90}
-                onClick={(entry) => goToStatus(entry.statusParam)}
-                style={{ cursor: 'pointer' }}
-                stroke="none"
-              >
-                {chartData.map((entry) => (
-                  <Cell key={entry.name} fill={entry.fill} />
-                ))}
-              </Pie>
-              <Tooltip content={<CustomTooltip />} />
-            </PieChart>
-          </ResponsiveContainer>
+          <div className="flex-1 min-h-[220px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="55%"
+                  outerRadius="80%"
+                  onClick={(entry) => goToStatus(entry.statusParam)}
+                  style={{ cursor: 'pointer' }}
+                  stroke="none"
+                >
+                  {chartData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomTooltip />} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
 
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
             {allData.map((d) => (
               <button
                 key={d.name}
@@ -105,7 +107,7 @@ export default function StatusPieChart({ stats }) {
             ))}
           </div>
 
-          <p className="text-xs text-center text-muted-dark mt-3">
+          <p className="text-xs text-center text-muted-dark mt-3 shrink-0">
             Click a slice or status to view detailed logs
           </p>
         </>
