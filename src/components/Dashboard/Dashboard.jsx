@@ -57,8 +57,8 @@ const Dashboard = () => {
 
           {/* Analytics */}
           <div className="grid lg:grid-cols-2 gap-10 mb-16">
-            <EmployeeStatusCard stats={stats} />
             <StatusPieChart stats={stats} />
+            <EmployeeStatusCard stats={stats} />
           </div>
 
           {/* Completed tasks */}
