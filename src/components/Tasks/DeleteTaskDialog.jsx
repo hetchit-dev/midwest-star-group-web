@@ -60,6 +60,7 @@ export function DeleteTaskDialog({ open, onOpenChange, task, onConfirm, loading 
             Cancel
           </button>
           <button
+            data-tour="task-delete-confirm"
             onClick={onConfirm}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

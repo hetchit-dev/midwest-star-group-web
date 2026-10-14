@@ -129,6 +129,7 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <input
               type="text"
+              data-tour="add-category-title"
               placeholder="e.g., Vehicle Exterior Inspection"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -192,6 +193,7 @@ export function AddCategoryDialog({ open, onOpenChange, onSave, loading }) {
             Cancel
           </button>
           <button
+            data-tour="add-category-save"
             onClick={handleSave}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

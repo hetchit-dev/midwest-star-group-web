@@ -253,14 +253,14 @@ const Login = () => {
                 </button>
               </Link>
 
-              <Link to="/delete-account">
+              {/* <Link to="/delete-account">
                 <button
                   type="button"
                   className="w-full h-12 border border-red-500 text-red-500 rounded-md hover:bg-red-50 mt-2"
                 >
                   Delete Account
                 </button>
-              </Link>
+              </Link> */}
 
               <div className="flex justify-center gap-3 pt-2 text-xs text-muted-dark">
                 <Link

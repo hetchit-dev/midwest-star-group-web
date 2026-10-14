@@ -63,6 +63,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <input
               type="text"
+              data-tour="add-shift-label-title"
               placeholder="e.g., On call"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -85,7 +86,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
             />
           </div>
 
-          <div>
+          <div data-tour="add-shift-label-color">
             <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
               Colour
             </label>
@@ -113,6 +114,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
             Cancel
           </button>
           <button
+            data-tour="add-shift-label-save"
             onClick={handleSave}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

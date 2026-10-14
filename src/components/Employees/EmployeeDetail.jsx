@@ -16,6 +16,11 @@ import useFirebase from '../../hooks/useFirebase';
 import { useSelector } from 'react-redux';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/Tabs';
 import { Button } from '../../ui/Button';
+import TourLauncher from '../Tour/TourLauncher';
+import {
+  ASSIGN_TRAINING_STEPS,
+  DELETE_EMPLOYEE_STEPS,
+} from '../Tour/steps/employeeSteps';
 
 const toDate = (val) => {
   if (!val) return new Date();
@@ -468,6 +473,7 @@ const EmployeeDetail = () => {
 
             {/* Delete notice — spells out exactly what this does */}
             <div
+              data-tour="employee-delete-notice"
               className="rounded-lg border p-3 mb-6 space-y-1.5"
               style={{
                 backgroundColor: colors.errorBackground,
@@ -512,6 +518,7 @@ const EmployeeDetail = () => {
                 Cancel
               </button>
               <Button
+                data-tour="employee-delete-confirm"
                 onClick={handleConfirmDelete}
                 disabled={actionLoading}
                 style={{ backgroundColor: colors.error, color: colors.white }}
@@ -574,6 +581,22 @@ const EmployeeDetail = () => {
         className="p-5 rounded-xl mb-6"
         style={{ backgroundColor: colors.white }}
       >
+        <TourLauncher
+          className="mb-4"
+          tours={[
+            {
+              id: 'assign-training',
+              label: 'Help me assign a training',
+              steps: ASSIGN_TRAINING_STEPS,
+            },
+            {
+              id: 'delete-employee',
+              label: 'Help me delete this employee',
+              steps: DELETE_EMPLOYEE_STEPS,
+            },
+          ]}
+        />
+
         <button
           onClick={() => navigate('/employees')}
           className="flex items-center gap-2 mb-4 transition-opacity hover:opacity-70"
@@ -642,6 +665,7 @@ const EmployeeDetail = () => {
               </span>
             ) : (
               <button
+                data-tour="employee-delete-button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={actionLoading}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-opacity hover:opacity-70 disabled:opacity-50"
@@ -660,7 +684,9 @@ const EmployeeDetail = () => {
         <TabsList className="grid w-full grid-cols-3 mb-6">
           <TabsTrigger value="balance">Current Balance</TabsTrigger>
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
-          <TabsTrigger value="trainings">Trainings</TabsTrigger>
+          <TabsTrigger data-tour="employee-trainings-tab" value="trainings">
+            Trainings
+          </TabsTrigger>
         </TabsList>
 
         {/* Current Balance Tab */}
@@ -890,6 +916,7 @@ const EmployeeDetail = () => {
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <button
+                    data-tour="employee-training-select"
                     type="button"
                     onClick={() => setTrainingDropdownOpen((v) => !v)}
                     onBlur={() =>
@@ -970,6 +997,7 @@ const EmployeeDetail = () => {
                   )}
                 </div>
                 <Button
+                  data-tour="employee-training-add-button"
                   onClick={handleAddTraining}
                   disabled={actionLoading || !selectedTraining}
                   style={{

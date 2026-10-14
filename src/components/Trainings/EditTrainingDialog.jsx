@@ -86,6 +86,7 @@ export function EditTrainingDialog({ open, onOpenChange, training, onSave, onDel
           style={{ borderColor: colors.slateGrayLight }}
         >
           <button
+            data-tour="training-delete-button"
             onClick={onDelete}
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-md text-sm border hover:bg-red-50 disabled:opacity-60"

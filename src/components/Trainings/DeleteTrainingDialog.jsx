@@ -60,6 +60,7 @@ export function DeleteTrainingDialog({ open, onOpenChange, training, onConfirm, 
             Cancel
           </button>
           <button
+            data-tour="training-delete-confirm"
             onClick={onConfirm}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

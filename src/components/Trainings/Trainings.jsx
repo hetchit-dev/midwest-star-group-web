@@ -6,6 +6,11 @@ import { EditTrainingDialog } from './EditTrainingDialog';
 import { DeleteTrainingDialog } from './DeleteTrainingDialog';
 import useFirebase from '../../hooks/useFirebase';
 import PageHeader from '../../ui/PageHeader';
+import TourLauncher from '../Tour/TourLauncher';
+import {
+  ADD_TRAINING_STEPS,
+  DELETE_TRAINING_STEPS,
+} from '../Tour/steps/trainingSteps';
 
 const Trainings = () => {
   const {
@@ -81,6 +86,7 @@ const Trainings = () => {
           subtitle="Manage training modules for your team"
         />
         <button
+          data-tour="trainings-add-button"
           onClick={() => setAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white hover:opacity-90 self-start sm:self-auto"
           style={{ backgroundColor: colors.secondary }}
@@ -89,6 +95,14 @@ const Trainings = () => {
           Add Training
         </button>
       </div>
+
+      <TourLauncher
+        className="mb-6"
+        tours={[
+          { id: 'add-training', label: 'Help me add a training', steps: ADD_TRAINING_STEPS },
+          { id: 'delete-training', label: 'Help me delete a training', steps: DELETE_TRAINING_STEPS },
+        ]}
+      />
 
       {/* Content */}
       {trainingsLoading ? (
@@ -151,6 +165,7 @@ const Trainings = () => {
                   </p>
                 </div>
                 <button
+                  data-tour="training-edit-button"
                   onClick={() => {
                     setSelectedTraining(training);
                     setEditOpen(true);

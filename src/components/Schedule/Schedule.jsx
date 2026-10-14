@@ -11,6 +11,9 @@ import { useDispatch } from 'react-redux';
 import { User, Users } from 'lucide-react';
 import TeamScheduleView from './components/TeamSchedule/TeamScheduleView';
 import { setDefaultShifts, setUpdatedShifts } from '../../store/scheduleSlice';
+import TourLauncher from '../Tour/TourLauncher';
+import { CUSTOM_SHIFT_STEPS } from '../Tour/steps/customShiftSteps';
+import { DEFAULT_SHIFT_STEPS } from '../Tour/steps/defaultShiftSteps';
 
 const localizer = momentLocalizer(moment);
 
@@ -120,9 +123,29 @@ const Schedule = () => {
   return (
     <div className="min-h-screen bg-background">
       <ScheduleHeader />
+
+      <TourLauncher
+        tours={[
+          {
+            id: 'custom',
+            label: 'Help me add a custom shift',
+            steps: CUSTOM_SHIFT_STEPS,
+            // Both walkthroughs start on the individual view, where shifts live.
+            onStart: () => setViewMode('individual'),
+          },
+          {
+            id: 'default',
+            label: 'Help me add a default shift',
+            steps: DEFAULT_SHIFT_STEPS,
+            onStart: () => setViewMode('individual'),
+          },
+        ]}
+      />
+
       <div className="mb-8 flex justify-center sm:justify-start">
         <div className="inline-flex rounded-md p-1.5 bg-surface border border-border shadow-sm gap-1 mt-5">
           <button
+            data-tour="schedule-view-individual"
             onClick={() => setViewMode('individual')}
             className={`flex items-center gap-2 px-3 sm:px-6 py-2 rounded-sm text-sm font-semibold transition-all duration-200 ${
               viewMode === 'individual'
@@ -183,6 +206,7 @@ const Schedule = () => {
           />
         )}
       </div>
+
     </div>
   );
 };

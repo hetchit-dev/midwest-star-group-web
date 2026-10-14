@@ -520,6 +520,7 @@ const CalendarContainer = ({
               {!isReadOnly && (
                 <div className="flex gap-2 shrink-0">
                   <button
+                    data-tour="schedule-default-shift-button"
                     onClick={() => setDefaultShiftOpen(true)}
                     className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-500 text-white hover:bg-primary-600 text-xs sm:text-sm transition-colors shrink-0"
                   >
@@ -527,6 +528,7 @@ const CalendarContainer = ({
                     Default Shift
                   </button>
                   <button
+                    data-tour="schedule-custom-shift-button"
                     onClick={() => setCustomShiftOpen(true)}
                     className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary-50 text-primary-700 hover:bg-primary-100 text-xs sm:text-sm transition-colors shrink-0"
                   >

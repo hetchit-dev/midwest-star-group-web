@@ -112,6 +112,7 @@ export function EditShiftLabelDialog({
           style={{ borderColor: colors.slateGrayLight }}
         >
           <button
+            data-tour="shift-label-delete-button"
             onClick={onDelete}
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-md text-sm border hover:bg-red-50 disabled:opacity-60"

@@ -32,7 +32,10 @@ const EmployeeSideBar = ({
         />
       </div>
 
-      <div className="space-y-2 max-h-[75vh] overflow-y-auto">
+      <div
+        data-tour="schedule-employee-list"
+        className="space-y-2 max-h-[75vh] overflow-y-auto"
+      >
         {filteredEmployees?.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <Search className="w-8 h-8 text-muted-dark opacity-40 mb-2" />

@@ -69,6 +69,7 @@ export function AddTaskDialog({
             </label>
             <input
               type="text"
+              data-tour="add-task-title"
               placeholder="e.g., Check tire pressure"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -117,6 +118,7 @@ export function AddTaskDialog({
             Cancel
           </button>
           <button
+            data-tour="add-task-save"
             onClick={handleSave}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

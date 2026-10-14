@@ -154,6 +154,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <input
               type="text"
+              data-tour="add-question-text"
               placeholder="e.g., Check all lights are functioning"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -319,6 +320,7 @@ export function AddQuestionDialog({ open, onOpenChange, onSave, loading }) {
             Cancel
           </button>
           <button
+            data-tour="add-question-save"
             onClick={handleSave}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"
