@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
   XCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { colors } from '../../constants/colors';
 import useFirebase from '../../hooks/useFirebase';
@@ -106,6 +107,8 @@ const EmployeeDetail = () => {
   const [toast, setToast] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [confirmPayout, setConfirmPayout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -127,6 +130,7 @@ const EmployeeDetail = () => {
 
       setEmployee(emp);
       setIsActive(emp.isVerified === true);
+      setIsDeleted(emp.deleted === true);
 
       // Firebase Auth UID stored as `uid` field — used to query sub-collections
       const uid = emp.uid || emp.id;
@@ -208,6 +212,32 @@ const EmployeeDetail = () => {
         ? `${employee.firstname} has been activated`
         : `${employee.firstname} has been deactivated`,
     );
+  };
+
+  /**
+   * Soft delete: flags the user document and leaves everything else alone.
+   * Logs, wallet, earnings and schedules stay in place; the employee simply
+   * stops appearing in the Employees and Schedule listings.
+   */
+  const handleConfirmDelete = async () => {
+    setActionLoading(true);
+
+    const success = await updateDataInCollection(collections.users, employeeId, {
+      deleted: true,
+      deletedAt: new Date().toISOString(),
+    });
+
+    setActionLoading(false);
+    setConfirmDelete(false);
+
+    if (!success) {
+      showToast('Failed to delete employee', 'error');
+      return;
+    }
+
+    setIsDeleted(true);
+    showToast(`${employee.firstname} ${employee.lastname} has been deleted`);
+    navigate('/employees');
   };
 
   const handlePayout = () => {
@@ -403,6 +433,96 @@ const EmployeeDetail = () => {
         </div>
       )}
 
+      {/* Delete employee confirmation modal */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div
+            className="w-full max-w-md p-6 rounded-xl shadow-xl"
+            style={{ backgroundColor: colors.white }}
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <div
+                className="flex items-center justify-center w-9 h-9 rounded-full shrink-0"
+                style={{ backgroundColor: colors.errorBackground }}
+              >
+                <AlertTriangle
+                  className="w-5 h-5"
+                  style={{ color: colors.error }}
+                />
+              </div>
+              <h2
+                className="text-lg font-semibold"
+                style={{ color: colors.primary }}
+              >
+                Delete Employee
+              </h2>
+            </div>
+
+            <p className="text-sm mb-3" style={{ color: colors.slateGrayDark }}>
+              Are you sure you want to delete{' '}
+              <span className="font-semibold" style={{ color: colors.primary }}>
+                {employee.firstname} {employee.lastname}
+              </span>
+              ?
+            </p>
+
+            {/* Delete notice — spells out exactly what this does */}
+            <div
+              className="rounded-lg border p-3 mb-6 space-y-1.5"
+              style={{
+                backgroundColor: colors.errorBackground,
+                borderColor: colors.errorLight,
+              }}
+            >
+              <p
+                className="text-xs font-semibold"
+                style={{ color: colors.error }}
+              >
+                What happens when you delete
+              </p>
+              <ul
+                className="text-xs list-disc pl-4 space-y-1"
+                style={{ color: colors.slateGrayDark }}
+              >
+                <li>
+                  They stop appearing in the Employees and Schedule lists, and
+                  can no longer be scheduled.
+                </li>
+                <li>
+                  Nothing else is removed — their logs, wallet balance,
+                  earnings, trainings and past schedules are all kept.
+                </li>
+                <li>
+                  The record is only flagged as deleted, so it can be restored
+                  later if needed.
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                disabled={actionLoading}
+                className="px-4 py-2 rounded-lg text-sm font-medium border transition-opacity hover:opacity-70 disabled:opacity-50"
+                style={{
+                  borderColor: colors.slateGrayLight,
+                  color: colors.slateGrayDark,
+                }}
+              >
+                Cancel
+              </button>
+              <Button
+                onClick={handleConfirmDelete}
+                disabled={actionLoading}
+                style={{ backgroundColor: colors.error, color: colors.white }}
+              >
+                {actionLoading ? 'Deleting...' : 'Delete Employee'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Delete training confirmation modal */}
       {trainingToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -497,14 +617,40 @@ const EmployeeDetail = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span
-              className="text-sm font-medium"
-              style={{ color: colors.slateGrayDark }}
-            >
-              {isActive ? 'Active' : 'Not Activated'}
-            </span>
-            <Toggle checked={isActive} onChange={handleToggleActive} />
+          <div className="flex flex-col items-start sm:items-end gap-3">
+            <div className="flex items-center gap-3">
+              <span
+                className="text-sm font-medium"
+                style={{ color: colors.slateGrayDark }}
+              >
+                {isActive ? 'Active' : 'Not Activated'}
+              </span>
+              <Toggle checked={isActive} onChange={handleToggleActive} />
+            </div>
+
+            {isDeleted ? (
+              <span
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border"
+                style={{
+                  backgroundColor: colors.errorBackground,
+                  borderColor: colors.errorLight,
+                  color: colors.error,
+                }}
+              >
+                <AlertTriangle className="w-4 h-4" />
+                This employee has been deleted
+              </span>
+            ) : (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                disabled={actionLoading}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-opacity hover:opacity-70 disabled:opacity-50"
+                style={{ borderColor: colors.errorLight, color: colors.error }}
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete Employee
+              </button>
+            )}
           </div>
         </div>
       </div>
