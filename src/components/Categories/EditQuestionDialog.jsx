@@ -311,6 +311,7 @@ export function EditQuestionDialog({ open, onOpenChange, question, onSave, onDel
         {/* Footer */}
         <div className="flex justify-between items-center px-6 py-4 border-t" style={{ borderColor: colors.slateGrayLight }}>
           <button
+            data-tour="question-delete-button"
             onClick={onDelete}
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-md text-sm border hover:bg-red-50 disabled:opacity-60"

@@ -26,6 +26,8 @@ import useShiftLabels from '../../hooks/useShiftLabels';
 import useTasks, { TASK_STATUS } from '../../hooks/useTasks';
 import PageHeader from '../../ui/PageHeader';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../ui/Tabs';
+import TourLauncher from '../Tour/TourLauncher';
+import { ADD_TASK_STEPS, DELETE_TASK_STEPS } from '../Tour/steps/taskSteps';
 
 
 const renderLabels = (task) =>
@@ -168,6 +170,7 @@ const TaskTable = ({ rows, showCompletion, onEdit, onRecreate, busy }) => (
                   </button>
                 ) : (
                   <button
+                    data-tour="task-edit-button"
                     onClick={() => onEdit(task)}
                     title="Edit task"
                     className="p-1.5 rounded-md border hover:bg-gray-50"
@@ -355,6 +358,7 @@ const Tasks = () => {
           subtitle="Manage the tasks shown on every employee dashboard"
         />
         <button
+          data-tour="tasks-add-button"
           onClick={() => setAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white hover:opacity-90 self-start sm:self-auto"
           style={{ backgroundColor: colors.secondary }}
@@ -363,6 +367,14 @@ const Tasks = () => {
           Add Task
         </button>
       </div>
+
+      <TourLauncher
+        className="mb-6"
+        tours={[
+          { id: 'add-task', label: 'Help me add a task', steps: ADD_TASK_STEPS },
+          { id: 'delete-task', label: 'Help me delete a task', steps: DELETE_TASK_STEPS },
+        ]}
+      />
 
       {tasksLoading ? (
         <div className="flex justify-center py-20">

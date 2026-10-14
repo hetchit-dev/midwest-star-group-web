@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { colors } from '../../constants/colors';
+import LabelColorPicker from './LabelColorPicker';
+import { DEFAULT_LABEL_COLOR } from '../../utils/labelColors';
 
 export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [color, setColor] = useState(DEFAULT_LABEL_COLOR);
 
   useEffect(() => {
     if (open) {
       setTitle('');
       setDescription('');
+      setColor(DEFAULT_LABEL_COLOR);
     }
   }, [open]);
 
@@ -18,7 +22,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
       alert('Please enter a shift label title');
       return;
     }
-    onSave({ title: title.trim(), description: description.trim() });
+    onSave({ title: title.trim(), description: description.trim(), color });
   };
 
   if (!open) return null;
@@ -59,6 +63,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
             </label>
             <input
               type="text"
+              data-tour="add-shift-label-title"
               placeholder="e.g., On call"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -80,6 +85,20 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
               style={{ border: `1px solid ${colors.slateGrayLight}` }}
             />
           </div>
+
+          <div data-tour="add-shift-label-color">
+            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+              Colour
+            </label>
+            <p className="text-xs mb-2" style={{ color: colors.slateGrayMedium }}>
+              Shifts carrying this label show it in this colour on the schedule.
+            </p>
+            <LabelColorPicker
+              value={color}
+              onChange={setColor}
+              previewTitle={title}
+            />
+          </div>
         </div>
 
         {/* Footer */}
@@ -95,6 +114,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
             Cancel
           </button>
           <button
+            data-tour="add-shift-label-save"
             onClick={handleSave}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

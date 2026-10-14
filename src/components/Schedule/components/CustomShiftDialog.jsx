@@ -126,7 +126,7 @@ const CustomShiftDialog = ({
 
         <div className="space-y-6">
           {/* Date */}
-          <div>
+          <div data-tour="custom-shift-date">
             <label className="block mb-2 font-medium text-primary-700">
               Select Date
             </label>
@@ -134,7 +134,7 @@ const CustomShiftDialog = ({
           </div>
 
           {/* Start Time */}
-          <div className="space-y-1">
+          <div data-tour="custom-shift-time" className="space-y-1">
             <label className="block text-sm font-bold uppercase tracking-wide text-primary-700">
               Start Time
             </label>
@@ -149,7 +149,7 @@ const CustomShiftDialog = ({
           </div>
 
           {/* Duration */}
-          <div>
+          <div data-tour="custom-shift-duration">
             <label className="block mb-2 font-medium text-primary-700">
               Duration (hours)
             </label>
@@ -167,7 +167,7 @@ const CustomShiftDialog = ({
           </div>
 
           {/* Labels */}
-          <div>
+          <div data-tour="custom-shift-labels">
             <label className="block mb-2 font-medium text-primary-700">
               Labels
             </label>
@@ -237,6 +237,7 @@ const CustomShiftDialog = ({
             </button>
 
             <button
+              data-tour="custom-shift-save"
               onClick={handleSave}
               disabled={isDateLocked}
               className={`px-4 py-2 rounded-md bg-primary-200 text-primary-700 transition-opacity ${

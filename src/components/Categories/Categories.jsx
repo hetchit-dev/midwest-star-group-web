@@ -15,6 +15,13 @@ import {
 } from 'lucide-react';
 import { colors } from '../../constants/colors';
 import { UpdateBanner } from './UpdateBanner';
+import TourLauncher from '../Tour/TourLauncher';
+import {
+  ADD_CATEGORY_STEPS,
+  ADD_QUESTION_STEPS,
+  DELETE_CATEGORY_STEPS,
+  DELETE_QUESTION_STEPS,
+} from '../Tour/steps/categorySteps';
 import { AddCategoryDialog } from './AddCategoryDialog';
 import { EditCategoryDialog } from './EditCategoryDialog';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
@@ -338,6 +345,16 @@ const Categories = () => {
         subtitle="Manage inspection categories and questions"
       />
 
+      <TourLauncher
+        className="mb-6"
+        tours={[
+          { id: 'add-category', label: 'Help me add a category', steps: ADD_CATEGORY_STEPS },
+          { id: 'add-question', label: 'Help me add a question', steps: ADD_QUESTION_STEPS },
+          { id: 'delete-category', label: 'Help me delete a category', steps: DELETE_CATEGORY_STEPS },
+          { id: 'delete-question', label: 'Help me delete a question', steps: DELETE_QUESTION_STEPS },
+        ]}
+      />
+
       <UpdateBanner />
 
       <div className="flex flex-col xl:flex-row gap-4 sm:gap-6">
@@ -354,6 +371,7 @@ const Categories = () => {
               Categories
             </h2>
             <button
+              data-tour="categories-add-button"
               onClick={() => setAddCategoryOpen(true)}
               className="flex items-center gap-1 px-3 py-1.5 rounded-md text-sm text-white hover:opacity-90"
               style={{ backgroundColor: colors.secondary }}
@@ -378,7 +396,10 @@ const Categories = () => {
                 No categories yet. Add one to get started.
               </p>
             ) : (
-              <div className="space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto">
+              <div
+                data-tour="categories-list"
+                className="space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto"
+              >
                 {categories.map((category) => {
                   const count = questionCounts[category.id];
                   return (
@@ -489,6 +510,7 @@ const Categories = () => {
                     <Edit className="w-4 h-4" />
                   </button>
                   <button
+                    data-tour="category-delete-button"
                     onClick={() => setDeleteCategoryOpen(true)}
                     title="Delete category"
                     className="w-9 h-9 flex items-center justify-center rounded-md border transition-colors hover:bg-red-50 shrink-0"
@@ -498,6 +520,7 @@ const Categories = () => {
                   </button>
                   {/* Primary action — full width on mobile, auto on desktop */}
                   <button
+                    data-tour="category-add-question-button"
                     onClick={() => setAddQuestionOpen(true)}
                     className="flex items-center justify-center gap-2 h-9 px-4 rounded-lg text-sm font-medium text-white hover:opacity-90 transition-opacity flex-1 xl:flex-none"
                     style={{ backgroundColor: colors.secondary }}
@@ -577,6 +600,7 @@ const Categories = () => {
                       )}
                     </div>
                     <button
+                      data-tour="question-edit-button"
                       onClick={() => {
                         setSelectedQuestion(question);
                         setEditQuestionOpen(true);

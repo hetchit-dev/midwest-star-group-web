@@ -9,11 +9,14 @@ import {
   setUpdatedShifts,
 } from '../../../../store/scheduleSlice';
 import { getDefaultShiftForDay } from '../../helper/getDefaultShiftForDay';
+import useShiftLabels from '../../../../hooks/useShiftLabels';
+import { getLabelColor } from '../../../../utils/labelColors';
 
 const useTeamSchedule = () => {
   const dispatch = useDispatch();
   const { filteredEmployees } = useEmployees();
   const { fetchEmployeeSchedule } = useEmployeeSchedule();
+  const { shiftLabels } = useShiftLabels();
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [loadingSchedules, setLoadingSchedules] = useState(false);
@@ -28,6 +31,17 @@ const useTeamSchedule = () => {
   const currentWeekStart = useMemo(() => {
     return moment(currentDate).startOf('week').toDate();
   }, [currentDate]);
+
+  // Shifts store a snapshot of each label, so recolouring one in the admin
+  // screen would not reach shifts already saved. The catalog's current colour
+  // wins where the label still exists; the snapshot covers deleted ones.
+  const labelColorsById = useMemo(() => {
+    const map = {};
+    (shiftLabels || []).forEach((label) => {
+      map[label.id] = getLabelColor(label);
+    });
+    return map;
+  }, [shiftLabels]);
 
   // Fetch schedules for employees not yet in Redux
   useEffect(() => {
@@ -140,7 +154,12 @@ const useTeamSchedule = () => {
             startTime: formatTime(shiftData.start),
             endTime: formatTime(shiftData.end),
             shiftType,
-            labels: Array.isArray(shiftData.labels) ? shiftData.labels : [],
+            labels: (Array.isArray(shiftData.labels) ? shiftData.labels : []).map(
+              (label) => ({
+                ...label,
+                color: labelColorsById[label.id] || getLabelColor(label),
+              }),
+            ),
           });
         }
       }
@@ -165,6 +184,7 @@ const useTeamSchedule = () => {
     filteredEmployees,
     defaultShiftsByEmployee,
     updatedShiftsByEmployee,
+    labelColorsById,
   ]);
 
   // Navigation

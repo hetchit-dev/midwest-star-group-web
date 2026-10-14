@@ -6,6 +6,12 @@ import { EditShiftLabelDialog } from './EditShiftLabelDialog';
 import { DeleteShiftLabelDialog } from './DeleteShiftLabelDialog';
 import useFirebase from '../../hooks/useFirebase';
 import PageHeader from '../../ui/PageHeader';
+import TourLauncher from '../Tour/TourLauncher';
+import {
+  ADD_SHIFT_LABEL_STEPS,
+  DELETE_SHIFT_LABEL_STEPS,
+} from '../Tour/steps/shiftLabelSteps';
+import { getLabelChipStyle, getLabelColor } from '../../utils/labelColors';
 
 const ShiftLabels = () => {
   const {
@@ -88,6 +94,7 @@ const ShiftLabels = () => {
           subtitle="Manage the labels that can be attached to shifts"
         />
         <button
+          data-tour="shift-labels-add-button"
           onClick={() => setAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-white hover:opacity-90 self-start sm:self-auto"
           style={{ backgroundColor: colors.secondary }}
@@ -96,6 +103,14 @@ const ShiftLabels = () => {
           Add Shift Label
         </button>
       </div>
+
+      <TourLauncher
+        className="mb-6"
+        tours={[
+          { id: 'add-shift-label', label: 'Help me add a shift label', steps: ADD_SHIFT_LABEL_STEPS },
+          { id: 'delete-shift-label', label: 'Help me delete a shift label', steps: DELETE_SHIFT_LABEL_STEPS },
+        ]}
+      />
 
       {/* Content */}
       {shiftLabelsLoading ? (
@@ -142,19 +157,29 @@ const ShiftLabels = () => {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
-                    style={{ backgroundColor: colors.tealBackground }}
+                    className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0 border"
+                    style={getLabelChipStyle(getLabelColor(shiftLabel))}
                   >
-                    <Tag className="w-5 h-5" style={{ color: colors.secondary }} />
+                    <Tag className="w-5 h-5" />
                   </div>
-                  <p
-                    className="font-semibold text-sm leading-snug"
-                    style={{ color: colors.primary }}
-                  >
-                    {shiftLabel.title}
-                  </p>
+                  <div className="min-w-0">
+                    <p
+                      className="font-semibold text-sm leading-snug"
+                      style={{ color: colors.primary }}
+                    >
+                      {shiftLabel.title}
+                    </p>
+                    {/* How the chip reads on the schedule */}
+                    <span
+                      className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded font-medium border"
+                      style={getLabelChipStyle(getLabelColor(shiftLabel))}
+                    >
+                      {shiftLabel.title}
+                    </span>
+                  </div>
                 </div>
                 <button
+                  data-tour="shift-label-edit-button"
                   onClick={() => {
                     setSelectedShiftLabel(shiftLabel);
                     setEditOpen(true);

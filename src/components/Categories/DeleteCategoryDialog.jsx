@@ -57,6 +57,7 @@ export function DeleteCategoryDialog({ open, onOpenChange, category, onConfirm, 
             Cancel
           </button>
           <button
+            data-tour="delete-category-confirm"
             onClick={onConfirm}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

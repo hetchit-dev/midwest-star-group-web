@@ -352,7 +352,7 @@ const DefaultShiftDialog = ({
         </div>
 
         {/* Week selection */}
-        <div className="mb-4">
+        <div data-tour="default-shift-week" className="mb-4">
           <label className="block mb-1.5 text-xs font-bold text-primary-600 uppercase">
             Week
           </label>
@@ -370,7 +370,10 @@ const DefaultShiftDialog = ({
         {/* Weeks configured in this session — each keeps its own schedule and
             they are all written on save. */}
         {editedWeeks.size > 0 && (
-          <div className="mb-6 p-3 rounded-lg bg-primary-50 border border-primary-100">
+          <div
+            data-tour="default-shift-weeks-pending"
+            className="mb-6 p-3 rounded-lg bg-primary-50 border border-primary-100"
+          >
             <p className="text-xs font-semibold text-primary-700 mb-2">
               {editedWeeks.size === 1
                 ? '1 week ready to save'
@@ -434,7 +437,7 @@ const DefaultShiftDialog = ({
           <p className="text-sm text-muted-dark">{getEnabledDaysSummary()}</p>
         </div>
 
-        <div className="space-y-3">
+        <div data-tour="default-shift-days" className="space-y-3">
           {DAYS.map(({ label, value }) => {
             const config = daysConfig[value];
             const isOpen = openItems.includes(value);
@@ -509,7 +512,10 @@ const DefaultShiftDialog = ({
                 </div>
 
                 {isOpen && !isDisabled && (
-                  <div className="px-12 pb-5 space-y-4 border-t border-border/50 pt-4 bg-muted/5">
+                  <div
+                    data-tour="default-shift-day-config"
+                    className="px-12 pb-5 space-y-4 border-t border-border/50 pt-4 bg-muted/5"
+                  >
                     {config.enabled ? (
                       <>
                         <div className="space-y-1">
@@ -571,6 +577,7 @@ const DefaultShiftDialog = ({
             Cancel
           </button>
           <button
+            data-tour="default-shift-save"
             onClick={handleSave}
             className="px-5 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition shadow-sm"
           >

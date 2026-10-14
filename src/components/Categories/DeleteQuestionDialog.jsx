@@ -57,6 +57,7 @@ export function DeleteQuestionDialog({ open, onOpenChange, question, onConfirm, 
             Cancel
           </button>
           <button
+            data-tour="delete-question-confirm"
             onClick={onConfirm}
             disabled={loading}
             className="px-4 py-2 rounded-md text-sm text-white hover:opacity-90 disabled:opacity-60"

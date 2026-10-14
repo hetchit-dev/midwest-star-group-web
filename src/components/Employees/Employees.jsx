@@ -24,8 +24,11 @@ const Employees = () => {
       ]);
 
       // Exclude admins client-side — this captures all employees regardless
-      // of whether their role field is 'user', missing, or has another value
-      const empData = (allUsers || []).filter((u) => u.role !== 'admin');
+      // of whether their role field is 'user', missing, or has another value.
+      // Soft-deleted employees are kept in Firestore but never listed.
+      const empData = (allUsers || []).filter(
+        (u) => u.role !== 'admin' && u.deleted !== true,
+      );
 
       // Build uid → balance lookup from user-wallet
       const balanceByUid = {};

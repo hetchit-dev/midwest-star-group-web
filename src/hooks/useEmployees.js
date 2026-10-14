@@ -19,7 +19,10 @@ const useEmployees = () => {
       );
 
       if (data) {
-        let sorted = data.sort((a, b) =>
+        // Soft-deleted employees are kept in Firestore but never listed.
+        const active = data.filter((emp) => emp.deleted !== true);
+
+        let sorted = active.sort((a, b) =>
           a.firstname.localeCompare(b.firstname),
         );
 
