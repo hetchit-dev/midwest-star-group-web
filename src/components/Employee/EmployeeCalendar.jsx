@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toDateKey } from "../../utils/dateUtils";
+import { getLabelChipStyle, getLabelColor } from "../../utils/labelColors";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
@@ -119,7 +120,8 @@ const ShiftCard = ({ event, now }) => {
               {labels.map((label) => (
                 <span
                   key={label.id}
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${c.badge}`}
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                  style={getLabelChipStyle(getLabelColor(label))}
                 >
                   {label.title}
                 </span>

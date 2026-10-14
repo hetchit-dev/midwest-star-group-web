@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
+import { getLabelChipStyle, getLabelColor } from '../../../../utils/labelColors';
 
 const EmployeeShiftCard = ({ employee }) => {
   const labels = employee.labels || [];
@@ -25,7 +26,8 @@ const EmployeeShiftCard = ({ employee }) => {
           {labels.map((label) => (
             <span
               key={label.id}
-              className="text-[10px] sm:text-xs px-2 py-0.5 rounded font-medium bg-primary-100 text-primary-700 border border-primary-200"
+              className="text-[10px] sm:text-xs px-2 py-0.5 rounded font-medium border"
+              style={getLabelChipStyle(getLabelColor(label))}
             >
               {label.title}
             </span>

@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { colors } from '../../constants/colors';
+import LabelColorPicker from './LabelColorPicker';
+import { DEFAULT_LABEL_COLOR } from '../../utils/labelColors';
 
 export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [color, setColor] = useState(DEFAULT_LABEL_COLOR);
 
   useEffect(() => {
     if (open) {
       setTitle('');
       setDescription('');
+      setColor(DEFAULT_LABEL_COLOR);
     }
   }, [open]);
 
@@ -18,7 +22,7 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
       alert('Please enter a shift label title');
       return;
     }
-    onSave({ title: title.trim(), description: description.trim() });
+    onSave({ title: title.trim(), description: description.trim(), color });
   };
 
   if (!open) return null;
@@ -78,6 +82,20 @@ export function AddShiftLabelDialog({ open, onOpenChange, onSave, loading }) {
               rows={3}
               className="w-full rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500 resize-none"
               style={{ border: `1px solid ${colors.slateGrayLight}` }}
+            />
+          </div>
+
+          <div>
+            <label className="block mb-1.5 text-sm font-medium" style={{ color: colors.primary }}>
+              Colour
+            </label>
+            <p className="text-xs mb-2" style={{ color: colors.slateGrayMedium }}>
+              Shifts carrying this label show it in this colour on the schedule.
+            </p>
+            <LabelColorPicker
+              value={color}
+              onChange={setColor}
+              previewTitle={title}
             />
           </div>
         </div>

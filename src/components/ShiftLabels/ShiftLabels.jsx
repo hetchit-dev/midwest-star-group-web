@@ -6,6 +6,7 @@ import { EditShiftLabelDialog } from './EditShiftLabelDialog';
 import { DeleteShiftLabelDialog } from './DeleteShiftLabelDialog';
 import useFirebase from '../../hooks/useFirebase';
 import PageHeader from '../../ui/PageHeader';
+import { getLabelChipStyle, getLabelColor } from '../../utils/labelColors';
 
 const ShiftLabels = () => {
   const {
@@ -142,17 +143,26 @@ const ShiftLabels = () => {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
-                    style={{ backgroundColor: colors.tealBackground }}
+                    className="flex items-center justify-center w-10 h-10 rounded-lg shrink-0 border"
+                    style={getLabelChipStyle(getLabelColor(shiftLabel))}
                   >
-                    <Tag className="w-5 h-5" style={{ color: colors.secondary }} />
+                    <Tag className="w-5 h-5" />
                   </div>
-                  <p
-                    className="font-semibold text-sm leading-snug"
-                    style={{ color: colors.primary }}
-                  >
-                    {shiftLabel.title}
-                  </p>
+                  <div className="min-w-0">
+                    <p
+                      className="font-semibold text-sm leading-snug"
+                      style={{ color: colors.primary }}
+                    >
+                      {shiftLabel.title}
+                    </p>
+                    {/* How the chip reads on the schedule */}
+                    <span
+                      className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded font-medium border"
+                      style={getLabelChipStyle(getLabelColor(shiftLabel))}
+                    >
+                      {shiftLabel.title}
+                    </span>
+                  </div>
                 </div>
                 <button
                   onClick={() => {
