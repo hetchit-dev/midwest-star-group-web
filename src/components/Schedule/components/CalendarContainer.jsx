@@ -30,6 +30,47 @@ const isEventLive = (event) => {
   return now >= new Date(event.start) && now < new Date(event.end);
 };
 
+
+/**
+ * Turns one `user-past-schedule` snapshot into calendar events.
+ *
+ * `shiftDetails` holds a single shift when the snapshot came from a default,
+ * but an array when it came from `updatedShifts` — that day can hold several.
+ * Both shapes are handled here, along with overnight shifts, which need their
+ * end rolled to the next day the same way live shifts do.
+ */
+const mapArchivedSnapshot = (snap, employee) => {
+  const [year, month, day] = String(snap?.date || '')
+    .split('-')
+    .map(Number);
+  if (!year || !month || !day) return [];
+
+  const date = new Date(year, month - 1, day);
+  const details = Array.isArray(snap.shiftDetails)
+    ? snap.shiftDetails
+    : [snap.shiftDetails];
+
+  return details
+    .filter((shift) => shift?.start && shift?.end)
+    .map((shift) => {
+      const start = applyTimeStringToDate(date, shift.start);
+      const end = rollOvernightEnd(
+        start,
+        applyTimeStringToDate(date, shift.end),
+      );
+
+      return {
+        title:
+          shift.name || (snap.source === 'default' ? 'Shift' : 'Modified Shift'),
+        start: start.toISOString(),
+        end: end.toISOString(),
+        type: 'past',
+        shift,
+        employee,
+      };
+    });
+};
+
 const CalendarContainer = ({
   localizer,
   selectedEmployee,
@@ -127,64 +168,54 @@ const CalendarContainer = ({
       const viewMoment = moment(currentDate);
       const month = viewMoment.month();
       const year = viewMoment.year();
-
       const isPastMonth = viewMoment.isBefore(moment(), 'month');
 
-      if (isPastMonth) {
-        const response = await fetchEmployeePastSchedule(
-          employeeId,
-          [month + 1],
-          year,
-        );
+      // The live schedule is the source for every month. A past month used to
+      // read only from `user-past-schedule`, so a month with no archived
+      // snapshots came up empty even though the shifts were still on the
+      // schedule — which is why the team view showed them and this one did not.
+      const data = await fetchEmployeeSchedule(employeeId);
+      const defShifts = data?.defaultShifts || {};
+      const updShifts = data?.updatedShifts || {};
 
-        const mappedPastEvents = response.map((snap) => ({
-          title:
-            snap.shiftDetails.name ||
-            (snap.source === 'default' ? 'DefaultShift' : 'Modified Shift'),
-          start: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.start, 'hh:mm A').format('HH:mm')}`,
-          ).toISOString(),
-          end: new Date(
-            `${snap.date}T${moment(snap.shiftDetails.end, 'hh:mm A').format('HH:mm')}`,
-          ).toISOString(),
-          type: 'past',
-          shift: snap.shiftDetails,
-          employee: selectedEmployee,
-        }));
+      dispatch(setDefaultShifts({ employeeId, shifts: defShifts }));
+      dispatch(setUpdatedShifts({ employeeId, shifts: updShifts }));
 
-        dispatch(setEvents(mappedPastEvents));
-      } else {
-        const data = await fetchEmployeeSchedule(employeeId);
-        if (data) {
-          const defShifts = data.defaultShifts || {};
-          const updShifts = data.updatedShifts || {};
+      const liveEvents = buildScheduleEvents({
+        defaultShifts: defShifts,
+        updatedShifts: updShifts,
+        employee: selectedEmployee,
+        currentDate,
+      });
 
-          const currentEvents = buildScheduleEvents({
-            defaultShifts: defShifts,
-            updatedShifts: updShifts,
-            employee: selectedEmployee,
-            currentDate: currentDate,
-          });
-          // 1. Sync Rules to Redux
-          dispatch(
-            setDefaultShifts({
-              employeeId: employeeId,
-              shifts: defShifts,
-            }),
-          );
-
-          dispatch(
-            setUpdatedShifts({
-              employeeId: employeeId,
-              shifts: updShifts,
-            }),
-          );
-
-          dispatch(setEvents(currentEvents));
-        } else {
-          dispatch(setEvents([]));
-        }
+      if (!isPastMonth) {
+        dispatch(setEvents(liveEvents));
+        return;
       }
+
+      // For a past month the archive is the record of what actually happened,
+      // so it wins for the dates it covers; the live schedule fills the rest.
+      const archived = await fetchEmployeePastSchedule(
+        employeeId,
+        [month + 1],
+        year,
+      );
+
+      const archivedEvents = (archived || []).flatMap((snap) =>
+        mapArchivedSnapshot(snap, selectedEmployee),
+      );
+      const archivedDates = new Set(
+        archivedEvents.map((event) => toDateKey(new Date(event.start))),
+      );
+
+      dispatch(
+        setEvents([
+          ...archivedEvents,
+          ...liveEvents.filter(
+            (event) => !archivedDates.has(toDateKey(new Date(event.start))),
+          ),
+        ]),
+      );
     };
 
     load();
